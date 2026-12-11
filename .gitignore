@@ -1,0 +1,37 @@
+# ---------- 签名与密钥（绝不入库） ----------
+keystore.properties
+keystore/
+*.jks
+*.keystore
+
+# ---------- 本地环境配置 ----------
+local.properties
+.local/
+
+# ---------- 构建产物 ----------
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.hprof
+
+# ---------- 日志与临时文件 ----------
+*.log
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+.vscode/
+.trae/
+*.iml
+
+# ---------- 系统文件 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 注意：app/schemas 下由 Room 导出的 schema 需要提交，
+# 后续数据库升级要靠它生成并校验 Migration，请勿加入忽略列表。

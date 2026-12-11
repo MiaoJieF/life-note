@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 主题图标：翻开书页的剪影 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52,36C45,31.5 37,30 26,32L26,71C37,69 45,70.5 52,75Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M56,36C63,31.5 71,30 82,32L82,71C71,69 63,70.5 56,75Z" />
+</vector>

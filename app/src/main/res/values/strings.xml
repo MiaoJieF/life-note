@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">生活簿</string>
+    <string name="widget_anniversary_label">最近纪念日</string>
+    <string name="widget_anniversary_description">显示最近一个纪念日的倒计时天数</string>
+</resources>

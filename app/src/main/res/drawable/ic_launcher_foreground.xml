@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图标前景：翻开的书页，蓝白配色 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 书页底部投影 -->
+    <path
+        android:fillColor="#330B1F2E"
+        android:pathData="M23,77a31,3.5 0 1,0 62,0a31,3.5 0 1,0 -62,0Z" />
+
+    <!-- 左页 -->
+    <path
+        android:fillColor="#FFFCFDFF"
+        android:pathData="M52,36C45,31.5 37,30 26,32L26,71C37,69 45,70.5 52,75Z" />
+    <!-- 右页（略暗，形成翻页层次） -->
+    <path
+        android:fillColor="#FFE6EDF4"
+        android:pathData="M56,36C63,31.5 71,30 82,32L82,71C71,69 63,70.5 56,75Z" />
+
+    <!-- 左页文字线 -->
+    <path
+        android:pathData="M32,40C39,38.8 46,39.8 49,41.4"
+        android:strokeColor="#663A6FA3"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M32,48C39,46.8 46,47.8 49,49.4"
+        android:strokeColor="#4D3A6FA3"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M32,56C39,54.8 46,55.8 49,57.4"
+        android:strokeColor="#3D3A6FA3"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+
+    <!-- 右页文字线 -->
+    <path
+        android:pathData="M75,40C68,38.8 61,39.8 58,41.4"
+        android:strokeColor="#473A6FA3"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M75,48C68,46.8 61,47.8 58,49.4"
+        android:strokeColor="#383A6FA3"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M75,56C68,54.8 61,55.8 58,57.4"
+        android:strokeColor="#2E3A6FA3"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+</vector>

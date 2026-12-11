@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 刻意不声明 android.permission.INTERNET：从系统层面保证 App 完全离线 -->
+    <!-- 纪念日提醒使用本地通知；Android 13+ 需要运行时授权 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 专注计时使用前台服务（纯计时 + 本地合成白噪音） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 待办/日程提醒：优先精确闹钟，Android 12+ 未授权时降级为普通闹钟 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 重启后恢复未到期的待办与日程提醒 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application
+        android:name=".LifeBookApp"
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.LifeBook">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.LifeBook">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".feature.anniversary.reminder.AnniversaryReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".feature.todo.reminder.TodoReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".feature.schedule.reminder.ScheduleReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".core.reminder.ReminderRescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 桌面小组件：显示最近一个纪念日的倒计时 -->
+        <receiver
+            android:name=".feature.home.widget.AnniversaryWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_anniversary_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lifebook_anniversary_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".feature.focus.service.FocusTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="pomodoro_timer_with_offline_white_noise" />
+        </service>
+    </application>
+
+</manifest>
