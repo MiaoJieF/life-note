@@ -59,6 +59,7 @@ import com.local.lifebook.feature.focus.domain.FocusStatus
 import com.local.lifebook.feature.focus.domain.FocusTimerMath
 import com.local.lifebook.feature.focus.domain.FocusTimerState
 import com.local.lifebook.feature.focus.domain.label
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /**
  * 专注页：番茄计时、白噪音、关联习惯与统计。
@@ -140,6 +141,7 @@ fun FocusScreen(
 
     if (confirmAbandon) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { confirmAbandon = false },
             title = { Text("放弃本次${timer.mode.label()}？") },
             text = { Text("已经进行的时间会记录为未完成，不计入专注统计。") },
@@ -378,7 +380,11 @@ private fun HabitSelector(
                     )
                     Text("选择")
                 }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.tapFeedback(),
+                ) {
                     DropdownMenuItem(
                         text = { Text("不关联习惯") },
                         onClick = {
@@ -551,6 +557,7 @@ private fun FocusSettingsDialog(
     var vibrate by remember { mutableStateOf(settings.focusVibrate) }
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text("专注设置") },
         text = {

@@ -52,6 +52,7 @@ import com.local.lifebook.feature.ledger.component.SectionCard
 import com.local.lifebook.feature.ledger.component.TextDropdown
 import com.local.lifebook.feature.ledger.component.categoryColorOf
 import java.time.LocalDate
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 private val ruleLabels = listOf("每天", "每周", "每月", "每年")
 
@@ -215,6 +216,7 @@ private fun RecurringAddDialog(
     val canSave = cents != null && cents > 0L && accountId != null && (!isMonthly || day in 1..31)
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text("新增周期账单") },
         text = {

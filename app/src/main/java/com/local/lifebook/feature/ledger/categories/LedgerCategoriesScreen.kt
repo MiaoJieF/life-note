@@ -44,6 +44,7 @@ import com.local.lifebook.feature.ledger.component.EmptyHint
 import com.local.lifebook.feature.ledger.component.LedgerDropdown
 import com.local.lifebook.feature.ledger.component.LedgerScreenHeader
 import com.local.lifebook.feature.ledger.component.categoryColorOf
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 分类页：支出/收入切换，一级分类下可挂二级分类。 */
 @Composable
@@ -205,6 +206,7 @@ private fun CategoryEditDialog(
     val selectedParentName = availableParents.firstOrNull { it.id == parentId }?.name ?: "无（一级分类）"
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "新增分类" else "编辑分类") },
         text = {

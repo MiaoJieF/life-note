@@ -114,7 +114,10 @@ fun SettingsScreen(
                         .padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    ThemePreset.entries.forEach { preset ->
+                    // 默认主题固定排在最前，其余按枚举声明顺序；不改动枚举本身，避免已保存的序号错位
+                    val presets = listOf(ThemePreset.BLUE_WHITE) +
+                        ThemePreset.entries.filter { it != ThemePreset.BLUE_WHITE }
+                    presets.forEach { preset ->
                         FilterChip(
                             selected = settings.themePreset == preset.ordinal,
                             onClick = { viewModel.setThemePreset(preset.ordinal) },

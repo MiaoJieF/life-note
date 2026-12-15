@@ -40,6 +40,7 @@ import com.local.lifebook.feature.ledger.component.CategoryAvatar
 import com.local.lifebook.feature.ledger.component.EmptyHint
 import com.local.lifebook.feature.ledger.component.LedgerScreenHeader
 import com.local.lifebook.feature.ledger.component.TextDropdown
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 private val accountTypeLabels = mapOf(
     AccountType.CASH to "现金",
@@ -228,6 +229,7 @@ private fun AccountEditDialog(
     val canSave = name.isNotBlank() && cents != null
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "新增账户" else "编辑账户") },
         text = {

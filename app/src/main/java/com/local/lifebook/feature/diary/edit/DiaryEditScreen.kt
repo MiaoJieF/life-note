@@ -48,6 +48,7 @@ import com.local.lifebook.feature.diary.domain.DiaryMood
 import com.local.lifebook.feature.diary.domain.DiaryWeather
 import java.time.Instant
 import java.time.ZoneOffset
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 日记新建/编辑：日期、心情、天气、正文、图片与标签。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -250,6 +251,7 @@ fun DiaryEditScreen(
                 .toEpochMilli(),
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
@@ -274,6 +276,7 @@ fun DiaryEditScreen(
 
     if (showDeleteConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除日记") },
             text = { Text("确定删除这篇日记吗？图片也会一并删除。") },

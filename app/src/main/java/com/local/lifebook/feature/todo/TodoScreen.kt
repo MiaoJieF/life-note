@@ -57,6 +57,7 @@ import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.model.TodoPriority
 import com.local.lifebook.feature.todo.domain.TodoRange
 import com.local.lifebook.feature.todo.domain.TodoTimeRules
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 待办列表：今天 / 最近 7 天 / 全部 / 按清单，支持完成、删除与清单管理。 */
 @Composable
@@ -202,6 +203,7 @@ fun TodoScreen(
 
     pendingDelete?.let { todo ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { pendingDelete = null },
             title = { Text("删除任务") },
             text = { Text("确定删除「${todo.title}」吗？子任务会一并删除。") },
@@ -221,6 +223,7 @@ fun TodoScreen(
 
     if (showListManager) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showListManager = false },
             title = { Text("清单管理") },
             text = {
@@ -305,6 +308,7 @@ fun TodoScreen(
         var name by remember(list.id) { mutableStateOf(list.name) }
         var color by remember(list.id) { mutableStateOf(list.color) }
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { editingList = null },
             title = { Text(if (list.id > 0L) "编辑清单" else "新建清单") },
             text = {
@@ -361,6 +365,7 @@ fun TodoScreen(
 
     pendingDeleteList?.let { list ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { pendingDeleteList = null },
             title = { Text("删除清单") },
             text = {

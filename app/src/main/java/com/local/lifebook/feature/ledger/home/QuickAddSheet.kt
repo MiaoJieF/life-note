@@ -56,13 +56,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.local.lifebook.core.database.entity.AccountEntity
 import com.local.lifebook.core.database.entity.CategoryEntity
-import com.local.lifebook.core.designsystem.feedback.LocalPressFeedback
 import com.local.lifebook.core.designsystem.motion.pressScale
 import com.local.lifebook.core.model.TransactionKind
 import com.local.lifebook.core.time.shortText
@@ -78,6 +78,7 @@ import com.local.lifebook.feature.ledger.component.categoryColorOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /**
  * 快捷记账面板：方向 + 金额 + 分类三步即可保存，
@@ -114,7 +115,6 @@ fun QuickAddSheet(
     val cents = MoneyFormatter.parseExpressionToCents(expression) ?: 0L
     val canSave = cents > 0L && accountId != null
     val amountColor = if (kind == TransactionKind.EXPENSE) LedgerColors.Expense else LedgerColors.Income
-    val feedback = LocalPressFeedback.current
 
     // 「完成」关闭面板；「再记」保留面板并清空金额与备注，方便连续录入
     val saveTransaction: (Boolean) -> Unit = { keepOpen ->
@@ -147,6 +147,7 @@ fun QuickAddSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .tapFeedback()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
@@ -162,7 +163,6 @@ fun QuickAddSheet(
                 FilterChip(
                     selected = kind == TransactionKind.EXPENSE,
                     onClick = {
-                        feedback?.tap()
                         kind = TransactionKind.EXPENSE
                     },
                     label = { Text("支出") },
@@ -171,7 +171,6 @@ fun QuickAddSheet(
                 FilterChip(
                     selected = kind == TransactionKind.INCOME,
                     onClick = {
-                        feedback?.tap()
                         kind = TransactionKind.INCOME
                     },
                     label = { Text("收入") },
@@ -189,7 +188,12 @@ fun QuickAddSheet(
             // 分类网格不设固定高度，显示全部自定义分类；数量多时随面板整体滚动。
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val cellSpacing = 4.dp
-                val cellWidth = (maxWidth - cellSpacing * 3) / 4
+                // 格子宽度按像素向下取整：4 格加 3 个间隙必须严格不超过可用宽度，
+                // 否则在 3.5 这类非整数倍密度下，每格取整后的累计宽度会多出 1~2px，FlowRow 会把每行挤成 3 个。
+                val density = LocalDensity.current
+                val spacingPx = with(density) { cellSpacing.roundToPx() }
+                val cellWidthPx = (constraints.maxWidth - spacingPx * 3) / 4
+                val cellWidth = with(density) { cellWidthPx.toDp() }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(cellSpacing),
@@ -219,7 +223,6 @@ fun QuickAddSheet(
                         FilterChip(
                             selected = child.id == categoryId,
                             onClick = {
-                                feedback?.tap()
                                 categoryId = child.id
                             },
                             label = { Text(child.name) },
@@ -230,7 +233,6 @@ fun QuickAddSheet(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = {
-                    feedback?.tap()
                     showDatePicker = true
                 }) {
                     Icon(Icons.Filled.DateRange, contentDescription = null)
@@ -280,10 +282,10 @@ fun QuickAddSheet(
             .toEpochMilli()
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial)
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
-                    feedback?.tap()
                     pickerState.selectedDateMillis?.let { millis ->
                         dateIso = Instant.ofEpochMilli(millis)
                             .atZone(ZoneOffset.UTC)
@@ -295,7 +297,6 @@ fun QuickAddSheet(
             },
             dismissButton = {
                 TextButton(onClick = {
-                    feedback?.tap()
                     showDatePicker = false
                 }) { Text("取消") }
             },
@@ -313,13 +314,11 @@ private fun CategoryCell(
     modifier: Modifier = Modifier,
 ) {
     val color = categoryColorOf(category, category.id)
-    val feedback = LocalPressFeedback.current
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) color.copy(alpha = 0.16f) else Color.Transparent)
             .clickable {
-                feedback?.tap()
                 onClick()
             }
             .padding(vertical = 6.dp),
@@ -339,12 +338,10 @@ private fun CategoryCell(
 /** 分类网格末尾的「自定义」入口，用于快捷新建分类。 */
 @Composable
 private fun AddCategoryCell(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val feedback = LocalPressFeedback.current
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable {
-                feedback?.tap()
                 onClick()
             }
             .padding(vertical = 6.dp),
@@ -382,8 +379,8 @@ private fun CustomCategoryDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var color by remember { mutableStateOf(CategoryPalette.first()) }
-    val feedback = LocalPressFeedback.current
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(if (kind == TransactionKind.EXPENSE) "新建支出分类" else "新建收入分类") },
@@ -412,7 +409,6 @@ private fun CustomCategoryDialog(
                                     },
                                 )
                                 .clickable {
-                                    feedback?.tap()
                                     color = argb
                                 },
                         )
@@ -423,7 +419,6 @@ private fun CustomCategoryDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    feedback?.tap()
                     onCreate(name.trim(), color)
                 },
                 enabled = name.isNotBlank(),
@@ -431,7 +426,6 @@ private fun CustomCategoryDialog(
         },
         dismissButton = {
             TextButton(onClick = {
-                feedback?.tap()
                 onDismiss()
             }) { Text("取消") }
         },
@@ -479,7 +473,6 @@ private fun KeypadKey(
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val feedback = LocalPressFeedback.current
     Box(
         modifier = modifier
             .pressScale(interactionSource)
@@ -492,7 +485,6 @@ private fun KeypadKey(
                 indication = LocalIndication.current,
                 enabled = enabled,
                 onClick = {
-                    feedback?.tap()
                     onClick()
                 },
             ),

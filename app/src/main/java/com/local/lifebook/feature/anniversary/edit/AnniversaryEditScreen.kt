@@ -66,6 +66,7 @@ import com.local.lifebook.core.time.monthNameOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 纪念日新建/编辑页：日期、农历、重复、提醒、置顶、颜色与图标。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -451,6 +452,7 @@ fun AnniversaryEditScreen(
                 .toEpochMilli(),
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
@@ -481,6 +483,7 @@ fun AnniversaryEditScreen(
             is24Hour = true,
         )
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showTimePicker = false },
             title = { Text("提醒时间") },
             text = { TimePicker(state = timeState) },
@@ -502,6 +505,7 @@ fun AnniversaryEditScreen(
 
     if (showDeleteConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除纪念日") },
             text = { Text("确定删除「${state.title}」吗？此操作不可恢复。") },
@@ -552,7 +556,11 @@ private fun <T> GenericDropdown(
             Text(text = selectedText, modifier = Modifier.weight(1f))
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.tapFeedback(),
+        ) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(optionText(option)) },

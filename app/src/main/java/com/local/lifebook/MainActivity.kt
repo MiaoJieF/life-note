@@ -1,13 +1,9 @@
 package com.local.lifebook
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.view.MotionEvent
-import android.view.ViewConfiguration
-import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -29,7 +25,6 @@ import com.local.lifebook.feature.home.widget.AnniversaryWidget
 import com.local.lifebook.navigation.LifeBookApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlin.math.hypot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -53,8 +48,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // 主窗口触摸统一监听：点击抬手时补默认声音与震动，滚动/长按不触发
-        window.callback = FeedbackWindowCallback(this, window.callback, pressFeedback)
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(
                 initialValue = AppSettings(),
@@ -96,52 +89,3 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/**
- * 包装 Window.Callback，在事件分发前识别点击：
- * 主窗口内所有按钮、卡片、列表行都会经过这里，不再依赖 Compose 事件消费顺序。
- */
-private class FeedbackWindowCallback(
-    context: Context,
-    private val base: Window.Callback,
-    private val feedback: PressFeedback,
-) : Window.Callback by base {
-
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
-
-    private var downX = 0f
-    private var downY = 0f
-    private var downTime = 0L
-    private var tapCandidate = false
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                downX = event.x
-                downY = event.y
-                downTime = event.eventTime
-                tapCandidate = true
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                if (tapCandidate) {
-                    val distance = hypot(
-                        (event.x - downX).toDouble(),
-                        (event.y - downY).toDouble(),
-                    )
-                    if (distance > touchSlop) tapCandidate = false
-                }
-            }
-
-            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> tapCandidate = false
-
-            MotionEvent.ACTION_UP -> {
-                if (tapCandidate && event.eventTime - downTime <= longPressTimeout) {
-                    feedback.tap()
-                }
-                tapCandidate = false
-            }
-        }
-        return base.dispatchTouchEvent(event)
-    }
-}

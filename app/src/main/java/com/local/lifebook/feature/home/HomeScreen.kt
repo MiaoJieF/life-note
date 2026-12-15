@@ -70,6 +70,7 @@ import com.local.lifebook.feature.home.domain.HomeReadingSummary
 import com.local.lifebook.feature.home.domain.HomeTodoItem
 import com.local.lifebook.feature.reading.component.BookCover
 import com.local.lifebook.feature.todo.domain.TodoTimeRules
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /**
  * 首页：问候与日期、六张聚合卡片、功能宫格。
@@ -209,6 +210,7 @@ fun HomeScreen(
 
     habitDetail?.let { item ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { habitDetail = null },
             title = { Text(item.habit.name) },
             text = {

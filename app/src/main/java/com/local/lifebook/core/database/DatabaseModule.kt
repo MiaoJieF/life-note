@@ -102,6 +102,8 @@ private object SeedCallback : RoomDatabase.Callback() {
             "医疗" to 0xFF00838F.toInt(),
             "娱乐" to 0xFF2E7D32.toInt(),
             "人情" to 0xFFD84315.toInt(),
+            "通讯" to 0xFF1565C0.toInt(),
+            "美容" to 0xFFAD1457.toInt(),
             "其他" to 0xFF546E7A.toInt(),
         )
         val income = listOf(

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.local.lifebook.core.database.entity.CategoryEntity
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 import com.local.lifebook.core.designsystem.motion.MotionTokens
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.util.MoneyFormatter
@@ -100,6 +102,7 @@ private fun categoryIconOf(name: String): androidx.compose.ui.graphics.vector.Im
         "旅行" -> Icons.Filled.Flight
         "宠物" -> Icons.Filled.Pets
         "通讯" -> Icons.Filled.PhoneAndroid
+        "美容" -> Icons.Filled.Spa
         "工资" -> Icons.Filled.Payments
         "理财" -> Icons.AutoMirrored.Filled.TrendingUp
         "其他", "其他收入" -> Icons.Filled.MoreHoriz
@@ -241,7 +244,11 @@ fun LedgerDropdown(
             Text(text = selectedText, style = MaterialTheme.typography.bodyMedium)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.tapFeedback(),
+        ) {
             options.forEach { (id, label) ->
                 DropdownMenuItem(
                     text = { Text(text = label) },
@@ -269,7 +276,11 @@ fun TextDropdown(
             Text(text = selectedText, style = MaterialTheme.typography.bodyMedium)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.tapFeedback(),
+        ) {
             options.forEach { label ->
                 DropdownMenuItem(
                     text = { Text(text = label) },

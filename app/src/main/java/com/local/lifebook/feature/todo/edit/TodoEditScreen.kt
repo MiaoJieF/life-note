@@ -53,6 +53,7 @@ import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.model.TodoPriority
 import java.time.Instant
 import java.time.ZoneOffset
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 任务新建/编辑：清单、优先级、截止与提醒、重复、子任务、标签。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -354,6 +355,7 @@ fun TodoEditScreen(
                 .toEpochMilli(),
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
@@ -383,6 +385,7 @@ fun TodoEditScreen(
             is24Hour = true,
         )
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showTimePicker = false },
             title = { Text("截止时间") },
             text = { TimePicker(state = timeState) },
@@ -404,6 +407,7 @@ fun TodoEditScreen(
 
     if (showDeleteConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除任务") },
             text = { Text("确定删除「${state.title}」吗？此操作不可恢复。") },

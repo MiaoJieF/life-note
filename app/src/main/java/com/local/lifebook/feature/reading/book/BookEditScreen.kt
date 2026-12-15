@@ -54,6 +54,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 新建/编辑书籍：书名必填，其余字段均可留空。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -275,6 +276,7 @@ fun BookEditScreen(
 
     if (showDeleteConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除《${state.title.trim()}》？") },
             text = {
@@ -301,6 +303,7 @@ fun BookEditScreen(
             initialSelectedDateMillis = state.startDate?.let { epochDayToMillis(it) },
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showStartPicker = false },
             confirmButton = {
                 TextButton(
@@ -327,6 +330,7 @@ fun BookEditScreen(
             initialSelectedDateMillis = state.finishDate?.let { epochDayToMillis(it) },
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showFinishPicker = false },
             confirmButton = {
                 TextButton(

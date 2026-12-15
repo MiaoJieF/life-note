@@ -76,6 +76,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 private val coverPalette = listOf(
     Color(0xFF7C8FA6),
@@ -394,6 +395,7 @@ fun ExcerptDetailDialog(
 ) {
     val context = LocalContext.current
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text("摘录详情") },
         text = {

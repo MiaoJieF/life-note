@@ -41,6 +41,7 @@ import com.local.lifebook.feature.ledger.component.LedgerScreenHeader
 import com.local.lifebook.feature.ledger.component.MonthSwitcher
 import com.local.lifebook.feature.ledger.component.SectionCard
 import com.local.lifebook.feature.ledger.component.categoryColorOf
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 预算页：月度总预算与分类预算的进度与提醒线。 */
 @Composable
@@ -210,6 +211,7 @@ private fun BudgetEditDialog(
     val categoryName = categories.firstOrNull { it.id == categoryId }?.name ?: "总预算"
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text("设置月度预算") },
         text = {

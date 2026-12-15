@@ -54,6 +54,7 @@ import com.local.lifebook.core.model.RepeatType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 日程新建/编辑：时间、全天、地点、颜色、提醒与重复。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -372,6 +373,7 @@ fun ScheduleEditScreen(
 
     if (showDeleteConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除日程") },
             text = { Text("确定删除「${state.title}」吗？此操作不可恢复。") },
@@ -404,6 +406,7 @@ private fun PickDateDialog(
             .toEpochMilli(),
     )
     DatePickerDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
@@ -441,6 +444,7 @@ private fun PickTimeDialog(
         is24Hour = true,
     )
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { TimePicker(state = timeState) },

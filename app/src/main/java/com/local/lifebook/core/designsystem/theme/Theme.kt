@@ -100,6 +100,17 @@ enum class ThemePreset(
         lightBackground = Color(0xFFF7FAFE),
         darkBackground = Color(0xFF0D1117),
     ),
+    CREAM(
+        label = "奶白",
+        lightPrimary = Color(0xFF8A6A4B),
+        lightSecondary = Color(0xFFA8737A),
+        lightTertiary = Color(0xFF7C7A5A),
+        darkPrimary = Color(0xFFE7CDA9),
+        darkSecondary = Color(0xFFEBB8BE),
+        darkTertiary = Color(0xFFCFC8A2),
+        lightBackground = Color(0xFFFFFBF4),
+        darkBackground = Color(0xFF16120E),
+    ),
 }
 
 fun themePresetOf(index: Int): ThemePreset =

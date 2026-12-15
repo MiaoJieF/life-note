@@ -60,6 +60,7 @@ import com.local.lifebook.core.time.dayTitleText
 import com.local.lifebook.core.time.shortText
 import com.local.lifebook.core.time.weekdayName
 import java.time.LocalDate
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 今日习惯列表：打卡、多次进度、补卡、归档与统计入口。 */
 @Composable
@@ -192,6 +193,7 @@ fun HabitScreen(
 
     archiveTarget?.let { item ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { archiveTarget = null },
             title = { Text("归档习惯") },
             text = { Text("归档后不再出现在今日列表，历史打卡记录保留，可随时恢复。") },
@@ -211,6 +213,7 @@ fun HabitScreen(
 
     deleteTarget?.let { item ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除习惯") },
             text = { Text("删除后「${item.habit.name}」的全部打卡记录将一并清空，无法恢复。建议优先归档。") },
@@ -284,6 +287,7 @@ private fun HabitCard(
                         Icon(Icons.Filled.MoreVert, contentDescription = "更多", tint = muted)
                     }
                     DropdownMenu(
+                        modifier = Modifier.tapFeedback(),
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
@@ -493,6 +497,7 @@ private fun BackfillDialog(
     val accent = if (item.habit.color != 0) Color(item.habit.color) else MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text("补卡 · ${item.habit.name}") },
         text = {

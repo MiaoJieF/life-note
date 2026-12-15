@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.feature.backup.domain.BackupCodec
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 备份与恢复：通过系统文件选择器导出/导入单一 JSON 备份文件。 */
 @Composable
@@ -141,6 +142,7 @@ fun BackupScreen(
 
     pendingImport?.let { uri ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { pendingImport = null },
             title = { Text("确认恢复备份？") },
             text = {

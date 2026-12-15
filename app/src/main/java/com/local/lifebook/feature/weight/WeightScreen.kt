@@ -1,6 +1,8 @@
 package com.local.lifebook.feature.weight
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,17 +43,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,6 +80,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /**
  * 体重记录：汇总卡（当前体重、较上次、BMI、目标进度）、趋势折线、历史记录。
@@ -125,7 +132,7 @@ fun WeightScreen(
                                 )
                             }
                         }
-                        item { WeightTrendCard(points = state.daily, unit = state.unit) }
+                        item { WeightTrendCard(points = state.daily, unit = state.unit, targetGram = state.targetGram) }
                         item {
                             Text(
                                 text = "历史记录",
@@ -182,6 +189,7 @@ fun WeightScreen(
 
     deleteTarget?.let { target ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除这条记录？") },
             text = { Text("删除后无法恢复，趋势与汇总会同步更新。") },
@@ -380,12 +388,40 @@ private fun MetricCell(
     }
 }
 
+/** 趋势范围：按时间窗取数而非记录条数，稀疏记录也能看出真实间隔 */
+private enum class TrendRange(val label: String, val days: Long?) {
+    MONTH("1个月", 30),
+    QUARTER("3个月", 90),
+    YEAR("1年", 365),
+    ALL("全部", null),
+}
+
+/** 间隔超过该天数视为「未测量区间」，用虚线连接 */
+private const val GAP_DASH_DAYS = 30L
+
 @Composable
 private fun WeightTrendCard(
     points: List<DailyWeight>,
     unit: WeightUnit,
+    targetGram: Int?,
 ) {
-    val recent = points.takeLast(30)
+    var range by rememberSaveable { mutableStateOf(TrendRange.ALL) }
+    val today = remember { LocalDate.now() }
+    val rangeDays = range.days
+    val filtered = remember(points, rangeDays, today) {
+        if (rangeDays == null) points else points.filter { !it.date.isBefore(today.minusDays(rangeDays - 1)) }
+    }
+    // 固定范围按「今天往前 N 天」作为横轴，全部范围以首尾记录为界，横轴始终是真实日期
+    val axisStart: LocalDate
+    val axisEnd: LocalDate
+    if (rangeDays == null) {
+        axisStart = filtered.first().date
+        axisEnd = filtered.last().date.let { if (it == axisStart) it.plusDays(1) else it }
+    } else {
+        axisStart = today.minusDays(rangeDays - 1)
+        axisEnd = today
+    }
+
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,54 +437,95 @@ private fun WeightTrendCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (recent.size < 2) {
-                Text(
-                    text = "至少记录两天后显示趋势线。",
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                return@Column
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TrendRange.entries.forEach { item ->
+                    FilterChip(
+                        selected = range == item,
+                        onClick = { range = item },
+                        label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                    )
+                }
             }
-            val max = recent.maxOf { it.weightGram }
-            val min = recent.minOf { it.weightGram }
-            Text(
-                text = "最高 ${WeightCalculator.formatWithUnit(max, unit)} · " +
-                    "最低 ${WeightCalculator.formatWithUnit(min, unit)}",
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            WeightLineChart(
-                points = recent,
-                unit = unit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .height(170.dp),
-            )
+            when {
+                points.size < 2 -> TrendHint("至少记录两天后显示趋势线。")
+                filtered.size < 2 -> TrendHint("这段时间的记录不足两条，换个范围看看。")
+                else -> {
+                    val max = filtered.maxOf { it.weightGram }
+                    val min = filtered.minOf { it.weightGram }
+                    Text(
+                        text = "最高 ${WeightCalculator.formatWithUnit(max, unit)} · " +
+                            "最低 ${WeightCalculator.formatWithUnit(min, unit)}",
+                        modifier = Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    WeightLineChart(
+                        points = filtered,
+                        unit = unit,
+                        axisStart = axisStart,
+                        axisEnd = axisEnd,
+                        targetGram = targetGram,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .height(180.dp),
+                    )
+                }
+            }
         }
     }
 }
 
-/** 折线图：Canvas 自绘，纵轴按当前区间留出上下留白，横轴只标注首尾日期。 */
+@Composable
+private fun TrendHint(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * 折线图：Canvas 自绘。横轴为真实时间轴（按 epochDay 比例定位），
+ * 间隔超过 [GAP_DASH_DAYS] 天的相邻点用虚线连接，避免把「未测量」画成趋势；
+ * 支持点按/横向拖动查看具体日期与体重。
+ */
 @Composable
 private fun WeightLineChart(
     points: List<DailyWeight>,
     unit: WeightUnit,
+    axisStart: LocalDate,
+    axisEnd: LocalDate,
+    targetGram: Int?,
     modifier: Modifier = Modifier,
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+    val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val tooltipBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val tooltipTextColor = MaterialTheme.colorScheme.onSurface
     val density = LocalDensity.current
-    val labelPaint = remember(labelColor, density) {
+
+    val axisPaint = remember(labelColor, density) {
         android.graphics.Paint().apply {
             isAntiAlias = true
             textSize = with(density) { 10.sp.toPx() }
             color = labelColor.toArgb()
         }
     }
+    val tooltipPaint = remember(tooltipTextColor, density) {
+        android.graphics.Paint().apply {
+            isAntiAlias = true
+            textSize = with(density) { 11.sp.toPx() }
+            color = tooltipTextColor.toArgb()
+        }
+    }
+    // 被点选的数据点，用于十字线气泡；数据或范围变化时重置
+    var selectedIndex by remember(points, axisStart, axisEnd) { mutableStateOf<Int?>(null) }
 
     val values = points.map { WeightCalculator.toDisplay(it.weightGram, unit).toFloat() }
     val minValue = values.min()
@@ -456,77 +533,232 @@ private fun WeightLineChart(
     val span = (maxValue - minValue).coerceAtLeast(0.5f)
     val bottom = minValue - span * 0.18f
     val top = maxValue + span * 0.18f
-    val range = (top - bottom).coerceAtLeast(0.1f)
+    val rangeSize = (top - bottom).coerceAtLeast(0.1f)
+    val target = targetGram?.let { WeightCalculator.toDisplay(it, unit).toFloat() }
 
-    Canvas(modifier = modifier) {
-        val labelHeight = 18.dp.toPx()
-        val chartHeight = size.height - labelHeight
-        val horizontalPadding = 4.dp.toPx()
-        val chartWidth = size.width - horizontalPadding * 2
+    Canvas(
+        modifier = modifier
+            .pointerInput(points, axisStart, axisEnd) {
+                detectTapGestures { offset ->
+                    selectedIndex = nearestPointIndex(offset.x, points, axisStart, axisEnd, size.width.toFloat(), 36.dp.toPx(), 8.dp.toPx())
+                }
+            }
+            .pointerInput(points, axisStart, axisEnd) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        selectedIndex = nearestPointIndex(offset.x, points, axisStart, axisEnd, size.width.toFloat(), 36.dp.toPx(), 8.dp.toPx())
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        selectedIndex = nearestPointIndex(change.position.x, points, axisStart, axisEnd, size.width.toFloat(), 36.dp.toPx(), 8.dp.toPx())
+                        change.consume()
+                    },
+                )
+            },
+    ) {
+        val leftPad = 36.dp.toPx()
+        val rightPad = 8.dp.toPx()
+        val topPad = 10.dp.toPx()
+        val bottomPad = 18.dp.toPx()
+        val chartLeft = leftPad
+        val chartRight = size.width - rightPad
+        val chartWidth = (chartRight - chartLeft).coerceAtLeast(1f)
+        val chartTop = topPad
+        val chartBottom = size.height - bottomPad
+        val chartHeight = (chartBottom - chartTop).coerceAtLeast(1f)
 
+        // 横向网格与左侧数值刻度（最高 / 中间 / 最低）
         repeat(3) { index ->
-            val y = chartHeight * index / 2f
+            val y = chartTop + chartHeight * index / 2f
             drawLine(
                 color = gridColor,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
+                start = Offset(chartLeft, y),
+                end = Offset(chartRight, y),
                 strokeWidth = 1.dp.toPx(),
+            )
+            val value = top - (top - bottom) * index / 2f
+            axisPaint.textAlign = android.graphics.Paint.Align.RIGHT
+            drawContext.canvas.nativeCanvas.drawText(
+                String.format(Locale.US, "%.1f", value),
+                chartLeft - 4.dp.toPx(),
+                y + 3.5.dp.toPx(),
+                axisPaint,
             )
         }
 
-        val offsets = values.mapIndexed { index, value ->
-            val x = if (values.size == 1) {
-                size.width / 2f
-            } else {
-                horizontalPadding + chartWidth * index / (values.size - 1).toFloat()
-            }
-            val y = chartHeight * (1f - (value - bottom) / range)
-            Offset(x, y)
+        // 时间轴刻度与竖向网格，标签按跨度自动切换格式
+        val spanDays = (axisEnd.toEpochDay() - axisStart.toEpochDay()).coerceAtLeast(1L)
+        tickDates(axisStart, axisEnd).forEach { tick ->
+            val x = chartLeft + chartWidth * timeFraction(tick, axisStart, axisEnd)
+            drawLine(
+                color = gridColor.copy(alpha = 0.12f),
+                start = Offset(x, chartTop),
+                end = Offset(x, chartBottom),
+                strokeWidth = 1.dp.toPx(),
+            )
+            val label = axisLabel(tick, spanDays)
+            val labelWidth = axisPaint.measureText(label)
+            val labelX = x.coerceIn(labelWidth / 2f + 2.dp.toPx(), size.width - labelWidth / 2f - 2.dp.toPx())
+            axisPaint.textAlign = android.graphics.Paint.Align.CENTER
+            drawContext.canvas.nativeCanvas.drawText(
+                label,
+                labelX,
+                size.height - 4.dp.toPx(),
+                axisPaint,
+            )
         }
 
+        val offsets = points.map { point ->
+            Offset(
+                x = chartLeft + chartWidth * timeFraction(point.date, axisStart, axisEnd),
+                y = chartTop + chartHeight * (1f - (WeightCalculator.toDisplay(point.weightGram, unit).toFloat() - bottom) / rangeSize),
+            )
+        }
+
+        // 渐变填充
         if (offsets.size >= 2) {
-            val line = Path().apply {
-                moveTo(offsets.first().x, offsets.first().y)
-                offsets.drop(1).forEach { lineTo(it.x, it.y) }
-            }
             val fill = Path().apply {
-                addPath(line)
-                lineTo(offsets.last().x, chartHeight)
-                lineTo(offsets.first().x, chartHeight)
+                moveTo(offsets.first().x, chartBottom)
+                offsets.forEach { lineTo(it.x, it.y) }
+                lineTo(offsets.last().x, chartBottom)
                 close()
             }
             drawPath(
                 path = fill,
                 brush = Brush.verticalGradient(
-                    colors = listOf(lineColor.copy(alpha = 0.22f), Color.Transparent),
-                    startY = 0f,
-                    endY = chartHeight,
+                    colors = listOf(lineColor.copy(alpha = 0.20f), Color.Transparent),
+                    startY = chartTop,
+                    endY = chartBottom,
                 ),
             )
-            drawPath(
-                path = line,
-                color = lineColor,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-            )
         }
+
+        // 逐段绘制：间隔过长用虚线，表示期间没有测量数据
+        for (index in 1 until points.size) {
+            val gap = points[index].date.toEpochDay() - points[index - 1].date.toEpochDay()
+            val start = offsets[index - 1]
+            val end = offsets[index]
+            if (gap > GAP_DASH_DAYS) {
+                drawLine(
+                    color = lineColor.copy(alpha = 0.55f),
+                    start = start,
+                    end = end,
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                )
+            } else {
+                drawLine(
+                    color = lineColor,
+                    start = start,
+                    end = end,
+                    strokeWidth = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+
+        // 数据点
         offsets.forEach { center ->
             drawCircle(color = lineColor, radius = 2.5.dp.toPx(), center = center)
         }
 
-        labelPaint.textAlign = android.graphics.Paint.Align.LEFT
-        drawContext.canvas.nativeCanvas.drawText(
-            points.first().date.shortText(),
-            2.dp.toPx(),
-            size.height - 3.dp.toPx(),
-            labelPaint,
-        )
-        labelPaint.textAlign = android.graphics.Paint.Align.RIGHT
-        drawContext.canvas.nativeCanvas.drawText(
-            points.last().date.shortText(),
-            size.width - 2.dp.toPx(),
-            size.height - 3.dp.toPx(),
-            labelPaint,
-        )
+        // 目标体重参考线（仅在当前纵轴范围内时绘制）
+        if (target != null && target in bottom..top) {
+            val y = chartTop + chartHeight * (1f - (target - bottom) / rangeSize)
+            drawLine(
+                color = lineColor.copy(alpha = 0.45f),
+                start = Offset(chartLeft, y),
+                end = Offset(chartRight, y),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+            )
+            axisPaint.textAlign = android.graphics.Paint.Align.LEFT
+            axisPaint.alpha = 160
+            drawContext.canvas.nativeCanvas.drawText(
+                "目标 ${WeightCalculator.format(targetGram, unit)}",
+                chartLeft + 2.dp.toPx(),
+                y - 3.dp.toPx(),
+                axisPaint,
+            )
+            axisPaint.alpha = 255
+        }
+
+        // 点选/拖动后的十字线与气泡
+        val index = selectedIndex
+        if (index != null && index in offsets.indices) {
+            val center = offsets[index]
+            drawLine(
+                color = lineColor.copy(alpha = 0.30f),
+                start = Offset(center.x, chartTop),
+                end = Offset(center.x, chartBottom),
+                strokeWidth = 1.dp.toPx(),
+            )
+            drawCircle(color = Color.White, radius = 4.5.dp.toPx(), center = center)
+            drawCircle(color = lineColor, radius = 2.8.dp.toPx(), center = center)
+
+            val point = points[index]
+            val text = "${point.date.monthValue}月${point.date.dayOfMonth}日 · " +
+                WeightCalculator.formatWithUnit(point.weightGram, unit)
+            val textWidth = tooltipPaint.measureText(text)
+            val boxWidth = textWidth + 16.dp.toPx()
+            val boxHeight = 22.dp.toPx()
+            val boxX = (center.x - boxWidth / 2f).coerceIn(0f, size.width - boxWidth)
+            val boxY = if (center.y - boxHeight - 8.dp.toPx() >= 0f) {
+                center.y - boxHeight - 8.dp.toPx()
+            } else {
+                (center.y + 8.dp.toPx()).coerceAtMost(size.height - boxHeight)
+            }
+            drawRoundRect(
+                color = tooltipBg,
+                topLeft = Offset(boxX, boxY),
+                size = Size(boxWidth, boxHeight),
+                cornerRadius = CornerRadius(8.dp.toPx()),
+            )
+            tooltipPaint.textAlign = android.graphics.Paint.Align.CENTER
+            drawContext.canvas.nativeCanvas.drawText(
+                text,
+                boxX + boxWidth / 2f,
+                boxY + boxHeight / 2f + 4.dp.toPx(),
+                tooltipPaint,
+            )
+        }
+    }
+}
+
+/** 日期在时间轴上的比例位置 */
+private fun timeFraction(date: LocalDate, start: LocalDate, end: LocalDate): Float {
+    val total = (end.toEpochDay() - start.toEpochDay()).coerceAtLeast(1L)
+    return ((date.toEpochDay() - start.toEpochDay()).toFloat() / total).coerceIn(0f, 1f)
+}
+
+/** 按时间等距生成 3 个横轴刻度 */
+private fun tickDates(start: LocalDate, end: LocalDate): List<LocalDate> {
+    val total = (end.toEpochDay() - start.toEpochDay()).coerceAtLeast(1L)
+    return (0..2).map { index -> start.plusDays(total * index / 2) }
+}
+
+/** 刻度标签格式随跨度变化，避免长时间轴上全是「月日」 */
+private fun axisLabel(date: LocalDate, spanDays: Long): String = when {
+    spanDays <= 31 -> "${date.monthValue}月${date.dayOfMonth}日"
+    spanDays <= 366 -> "${date.monthValue}月"
+    else -> "${date.year}年${date.monthValue}月"
+}
+
+/** 找到横坐标最近的数据点，供点按/拖动时吸附 */
+private fun nearestPointIndex(
+    x: Float,
+    points: List<DailyWeight>,
+    start: LocalDate,
+    end: LocalDate,
+    width: Float,
+    leftPad: Float,
+    rightPad: Float,
+): Int? {
+    if (points.isEmpty()) return null
+    val chartWidth = (width - leftPad - rightPad).coerceAtLeast(1f)
+    val fraction = ((x - leftPad) / chartWidth).coerceIn(0f, 1f)
+    return points.indices.minByOrNull { index ->
+        kotlin.math.abs(timeFraction(points[index].date, start, end) - fraction)
     }
 }
 
@@ -645,6 +877,7 @@ private fun WeightEditDialog(
     val showError = weightText.isNotBlank() && !valid
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text(if (record == null) "记录体重" else "修改记录") },
         text = {
@@ -733,6 +966,7 @@ private fun WeightEditDialog(
             selectableDates = selectableDates,
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
@@ -792,6 +1026,7 @@ private fun WeightSettingsDialog(
     val valid = heightValid && targetValid
 
     AlertDialog(
+        modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text("体重设置") },
         text = {

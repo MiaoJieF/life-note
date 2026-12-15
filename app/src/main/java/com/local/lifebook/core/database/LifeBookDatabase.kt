@@ -67,7 +67,7 @@ import com.local.lifebook.core.database.entity.WeightRecordEntity
         TagEntity::class,
         WeightRecordEntity::class,
     ],
-    version = 5,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -151,8 +151,56 @@ abstract class LifeBookDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v5 → v6：预置支出分类补充「通讯」「美容」，已有同名一级分类的用户不重复插入。
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                insertExpenseCategoryIfAbsent(db, "通讯", 0xFF1565C0.toInt(), 8)
+                insertExpenseCategoryIfAbsent(db, "美容", 0xFFAD1457.toInt(), 9)
+            }
+        }
+
+        private fun insertExpenseCategoryIfAbsent(
+            db: androidx.sqlite.db.SupportSQLiteDatabase,
+            name: String,
+            color: Int,
+            sortOrder: Int,
+        ) {
+            db.execSQL(
+                "INSERT INTO category(name, kind, parentId, icon, color, sortOrder) " +
+                    "SELECT ?, 'EXPENSE', NULL, '', ?, ? " +
+                    "WHERE NOT EXISTS (SELECT 1 FROM category WHERE name = ? AND kind = 'EXPENSE' AND parentId IS NULL)",
+                arrayOf<Any?>(name, color, sortOrder, name),
+            )
+        }
+
+        /**
+         * v6 → v7：修正预置分类排序，「通讯」「美容」排在「其他」之前；
+         * 用户自定义分类的 sortOrder 为 999，自然排在「其他」之后。
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                resetPresetExpenseOrder(db, "通讯", 7)
+                resetPresetExpenseOrder(db, "美容", 8)
+                resetPresetExpenseOrder(db, "其他", 9)
+            }
+        }
+
+        private fun resetPresetExpenseOrder(
+            db: androidx.sqlite.db.SupportSQLiteDatabase,
+            name: String,
+            sortOrder: Int,
+        ) {
+            db.execSQL(
+                "UPDATE category SET sortOrder = ? " +
+                    "WHERE name = ? AND kind = 'EXPENSE' AND parentId IS NULL",
+                arrayOf<Any?>(sortOrder, name),
+            )
+        }
+
         /** v1 为首个版本，后续版本在此追加 Migration */
         val MIGRATIONS: Array<Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }

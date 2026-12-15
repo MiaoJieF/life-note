@@ -55,6 +55,7 @@ import com.local.lifebook.feature.diary.component.LocalImageThumb
 import com.local.lifebook.feature.diary.domain.DiaryExporter
 import com.local.lifebook.feature.diary.domain.DiaryMeta
 import kotlinx.coroutines.launch
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 日记：日历选日期、一天多篇、全文搜索与按月导出。 */
 @Composable
@@ -225,6 +226,7 @@ fun DiaryScreen(
 
     pendingDelete?.let { diary ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { pendingDelete = null },
             title = { Text("删除日记") },
             text = { Text("确定删除「${diary.title.ifBlank { "无标题日记" }}」吗？图片也会一并删除。") },

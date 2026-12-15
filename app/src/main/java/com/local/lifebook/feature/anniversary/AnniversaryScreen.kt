@@ -45,6 +45,7 @@ import com.local.lifebook.core.model.AnniversaryDirection
 import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.database.entity.AnniversaryEntity
 import com.local.lifebook.feature.anniversary.domain.AnniversaryReminderPlanner
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 纪念日列表：置顶优先，支持全部/倒数/正数筛选，点击进入编辑。 */
 @Composable
@@ -158,6 +159,7 @@ fun AnniversaryScreen(
 
     pendingDelete?.let { item ->
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { pendingDelete = null },
             title = { Text("删除纪念日") },
             text = { Text("确定删除「${item.entity.title}」吗？此操作不可恢复。") },

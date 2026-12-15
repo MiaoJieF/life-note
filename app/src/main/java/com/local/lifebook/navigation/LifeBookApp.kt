@@ -51,6 +51,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.local.lifebook.core.designsystem.motion.MotionTokens
 import com.local.lifebook.core.designsystem.motion.pressScale
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 import com.local.lifebook.core.designsystem.theme.AppBackground
 import com.local.lifebook.core.designsystem.theme.LocalGlassTokens
 import dev.chrisbanes.haze.HazeState
@@ -100,7 +101,11 @@ fun LifeBookApp(
     } == true
     val hazeState = rememberHazeState()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .tapFeedback(),
+    ) {
         // 渐变背景与页面内容共同作为模糊源，底部导航在其上做真实高斯模糊
         Box(
             modifier = Modifier

@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.model.HabitFrequency
 import java.time.Instant
 import java.time.ZoneOffset
+import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 习惯新建/编辑页：频率、目标次数、打卡日、开始日期、提醒、外观与备注。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -348,6 +349,7 @@ fun HabitEditScreen(
                 .toEpochMilli(),
         )
         DatePickerDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
@@ -377,6 +379,7 @@ fun HabitEditScreen(
             is24Hour = true,
         )
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showTimePicker = false },
             title = { Text("提醒时间") },
             text = { TimePicker(state = timeState) },
@@ -398,6 +401,7 @@ fun HabitEditScreen(
 
     if (showArchiveConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showArchiveConfirm = false },
             title = { Text("归档习惯") },
             text = { Text("归档后不再出现在今日列表，历史打卡记录保留，可随时恢复。") },
@@ -417,6 +421,7 @@ fun HabitEditScreen(
 
     if (showDeleteConfirm) {
         AlertDialog(
+            modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除习惯") },
             text = { Text("删除后该习惯的全部打卡记录将一并清空，且无法恢复。建议优先选择归档。") },
