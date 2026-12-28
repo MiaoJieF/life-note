@@ -16,13 +16,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -41,6 +38,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.database.entity.AccountEntity
 import com.local.lifebook.core.database.entity.CategoryEntity
+import com.local.lifebook.core.designsystem.component.LifeCircleIconButton
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.SegmentedTabs
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.model.TransactionKind
@@ -74,34 +74,27 @@ fun LedgerRecurringScreen(
             }
         },
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                    Text(
-                        text = "周期账单",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    IconButton(onClick = viewModel::generateNow) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "检查到期账单")
-                    }
-                }
+            SecondaryTopBar(title = "周期账单", onBack = onBack) {
+                LifeCircleIconButton(
+                    icon = Icons.Filled.Refresh,
+                    contentDescription = "检查到期账单",
+                    onClick = viewModel::generateNow,
+                )
             }
-
-            item {
-                SectionCard {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    SectionCard {
                     Text(
                         text = "到期账单会自动生成「待确认」流水，不会直接计入余额。回到记账首页确认后才会入账。",
                         style = MaterialTheme.typography.bodySmall,
@@ -117,6 +110,7 @@ fun LedgerRecurringScreen(
             items(state.rows.size) { index ->
                 val row = state.rows[index]
                 RecurringItem(row = row, onDelete = { viewModel.deleteBill(row.bill) })
+            }
             }
         }
     }
@@ -226,24 +220,16 @@ private fun RecurringAddDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = kind == TransactionKind.EXPENSE,
-                        onClick = {
-                            kind = TransactionKind.EXPENSE
-                            categoryId = null
-                        },
-                        label = { Text("支出") },
-                    )
-                    FilterChip(
-                        selected = kind == TransactionKind.INCOME,
-                        onClick = {
-                            kind = TransactionKind.INCOME
-                            categoryId = null
-                        },
-                        label = { Text("收入") },
-                    )
-                }
+                SegmentedTabs(
+                    options = listOf("支出", "收入"),
+                    selectedIndex = if (kind == TransactionKind.EXPENSE) 0 else 1,
+                    onSelect = { index ->
+                        kind = if (index == 0) TransactionKind.EXPENSE else TransactionKind.INCOME
+                        categoryId = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    dense = true,
+                )
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
@@ -257,11 +243,13 @@ private fun RecurringAddDialog(
                     options = listOf<Pair<Long?, String>>(null to "未分类") +
                         categories.map { it.id to it.name },
                     onSelect = { categoryId = it },
+                    fillWidth = true,
                 )
                 LedgerDropdown(
                     selectedText = accounts.firstOrNull { it.id == accountId }?.name ?: "选择账户",
                     options = accounts.map { it.id to it.name },
                     onSelect = { id -> if (id != null) accountId = id },
+                    fillWidth = true,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

@@ -9,6 +9,8 @@ import com.local.lifebook.core.database.entity.TodoListEntity
 import com.local.lifebook.core.model.RepeatRule
 import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.model.TodoPriority
+import com.local.lifebook.core.reminder.ReminderCoordinator
+import com.local.lifebook.core.settings.SettingsRepository
 import com.local.lifebook.core.time.toLocalDate
 import com.local.lifebook.feature.todo.data.TodoRepository
 import com.local.lifebook.feature.todo.reminder.TodoReminderScheduler
@@ -52,6 +54,7 @@ data class TodoFormState(
     val error: String? = null,
     val completedAt: Long? = null,
     val sortOrder: Int = 0,
+    val notificationsEnabled: Boolean = true,
 ) {
     val isEditing: Boolean get() = id > 0L
 }
@@ -61,6 +64,8 @@ class TodoEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TodoRepository,
     private val scheduler: TodoReminderScheduler,
+    private val settingsRepository: SettingsRepository,
+    private val reminderCoordinator: ReminderCoordinator,
 ) : ViewModel() {
 
     private val route: TodoEditRoute = savedStateHandle.toRoute()
@@ -74,6 +79,15 @@ class TodoEditViewModel @Inject constructor(
 
     fun update(transform: (TodoFormState) -> TodoFormState) {
         _state.update(transform)
+    }
+
+    /** 编辑页轻提示里直接打开应用内通知开关并重排提醒 */
+    fun enableNotifications() {
+        viewModelScope.launch {
+            settingsRepository.setNotificationsEnabled(true)
+            runCatching { reminderCoordinator.rescheduleAll() }
+            _state.update { it.copy(notificationsEnabled = true) }
+        }
     }
 
     fun setRepeatType(type: RepeatType) {
@@ -247,12 +261,21 @@ class TodoEditViewModel @Inject constructor(
 
     private suspend fun load() {
         val lists = repository.lists.first()
+        val settings = settingsRepository.settings.first()
         if (route.todoId <= 0L) {
             val listId = route.listId.takeIf { id -> lists.any { it.id == id } }
                 ?: lists.firstOrNull()?.id
                 ?: 0L
+            // 新建任务预填设置里的默认提醒；-1 表示不提醒
+            val defaultRemind = settings.defaultRemindMinutes.takeIf { it >= 0 }
             _state.update {
-                it.copy(lists = lists, listId = listId, loading = false)
+                it.copy(
+                    lists = lists,
+                    listId = listId,
+                    remindMinutes = defaultRemind,
+                    notificationsEnabled = settings.notificationsEnabled,
+                    loading = false,
+                )
             }
             return
         }
@@ -298,6 +321,7 @@ class TodoEditViewModel @Inject constructor(
             loading = false,
             completedAt = entity.completedAt,
             sortOrder = entity.sortOrder,
+            notificationsEnabled = settings.notificationsEnabled,
         )
     }
 

@@ -1,5 +1,6 @@
 package com.local.lifebook.feature.anniversary
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,17 +9,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.SwipeToDelete
+import com.local.lifebook.core.designsystem.component.TonalChip
+import com.local.lifebook.core.designsystem.icon.LifeBookIcons
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.model.AnniversaryDirection
 import com.local.lifebook.core.model.RepeatType
@@ -72,39 +78,23 @@ fun AnniversaryScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-                Text(
-                    text = "纪念日",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = "${state.items.size} 个",
-                    modifier = Modifier.padding(end = 12.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            SecondaryTopBar(
+                title = "纪念日",
+                onBack = onBack,
+                statusText = "${state.items.size} 个",
+            )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AnniversaryFilter.entries.forEach { filter ->
-                    FilterChip(
+                    TonalChip(
+                        label = filter.label,
                         selected = state.filter == filter,
                         onClick = { viewModel.setFilter(filter) },
-                        label = { Text(filter.label) },
                     )
                 }
             }
@@ -141,7 +131,8 @@ fun AnniversaryScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp),
+                    // 底部留出 FAB 的高度，最后一张卡片可以完整滚到 FAB 上方
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.items, key = { it.entity.id }) { item ->
@@ -189,19 +180,37 @@ private fun AnniversaryCard(
     val accent = if (entity.color != 0) Color(entity.color) else MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    GlassCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    SwipeToDelete(
+        onDelete = onDelete,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        GlassCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             Column(
                 modifier = Modifier.width(84.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (entity.icon.isNotBlank()) {
-                    Text(text = entity.icon, fontSize = 20.sp)
+                val vector = LifeBookIcons.anniversaryIcon(entity.icon)
+                if (vector != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = vector,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
                 }
                 when {
                     entity.direction == AnniversaryDirection.COUNT_UP -> {
@@ -291,24 +300,17 @@ private fun AnniversaryCard(
                 }
             }
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(onClick = onTogglePin) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = if (entity.pinned) "取消置顶" else "置顶",
-                        tint = if (entity.pinned) accent else muted.copy(alpha = 0.35f),
-                    )
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Filled.Delete,
-                        contentDescription = "删除",
-                        tint = muted,
-                    )
-                }
+            IconButton(onClick = onTogglePin) {
+                Icon(
+                    // 置顶用实心星，未置顶用空心星轮廓，不再用半透明灰实心星
+                    imageVector = if (entity.pinned) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                    contentDescription = if (entity.pinned) "取消置顶" else "置顶",
+                    tint = if (entity.pinned) accent else muted,
+                )
             }
         }
     }
+}
 }
 
 private fun dateText(item: AnniversaryItem): String {

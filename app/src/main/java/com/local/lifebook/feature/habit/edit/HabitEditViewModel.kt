@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.local.lifebook.core.database.entity.HabitEntity
 import com.local.lifebook.core.model.HabitFrequency
+import com.local.lifebook.feature.habit.HabitColors
 import com.local.lifebook.feature.habit.data.HabitRepository
 import com.local.lifebook.navigation.HabitEditRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,7 +56,7 @@ class HabitEditViewModel @Inject constructor(
     }
 
     fun update(transform: (HabitFormState) -> HabitFormState) {
-        _state.update(transform)
+        _state.update { current -> transform(current).copy(error = null) }
     }
 
     fun save() {
@@ -137,7 +138,7 @@ class HabitEditViewModel @Inject constructor(
             id = habit.id,
             name = habit.name,
             icon = habit.icon,
-            color = habit.color,
+            color = HabitColors.normalize(habit.color),
             frequency = habit.frequency,
             targetCountText = habit.targetCount.coerceAtLeast(1).toString(),
             weekdaysMask = habit.weekdaysMask,

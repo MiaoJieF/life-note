@@ -94,22 +94,23 @@ private object SeedCallback : RoomDatabase.Callback() {
             arrayOf<Any?>("现金", "CASH", "", 0L, 0),
         )
 
+        // 默认分类沿用记账模块的 8 色低饱和色板（陶土/琥珀/苔绿/青瓷/雾蓝/靛青/豆沙/石墨）
         val expense = listOf(
-            "餐饮" to 0xFFEF6C00.toInt(),
-            "交通" to 0xFF1565C0.toInt(),
-            "购物" to 0xFFAD1457.toInt(),
-            "居住" to 0xFF6A1B9A.toInt(),
-            "医疗" to 0xFF00838F.toInt(),
-            "娱乐" to 0xFF2E7D32.toInt(),
-            "人情" to 0xFFD84315.toInt(),
-            "通讯" to 0xFF1565C0.toInt(),
-            "美容" to 0xFFAD1457.toInt(),
-            "其他" to 0xFF546E7A.toInt(),
+            "餐饮" to 0xFFB96A52.toInt(),
+            "交通" to 0xFF5B88B5.toInt(),
+            "购物" to 0xFFB26B80.toInt(),
+            "居住" to 0xFF7278AE.toInt(),
+            "医疗" to 0xFF4F948E.toInt(),
+            "娱乐" to 0xFF6C8F62.toInt(),
+            "人情" to 0xFFB58A3C.toInt(),
+            "通讯" to 0xFF5B88B5.toInt(),
+            "美容" to 0xFFB26B80.toInt(),
+            "其他" to 0xFF74808C.toInt(),
         )
         val income = listOf(
-            "工资" to 0xFF2E7D32.toInt(),
-            "理财" to 0xFF00695C.toInt(),
-            "其他收入" to 0xFF546E7A.toInt(),
+            "工资" to 0xFF6C8F62.toInt(),
+            "理财" to 0xFF4F948E.toInt(),
+            "其他收入" to 0xFF74808C.toInt(),
         )
 
         expense.forEachIndexed { index, (name, color) ->

@@ -23,6 +23,20 @@ object MoneyFormatter {
         return (if (negative) "-" else "") + SYMBOL + body
     }
 
+    /**
+     * 概览用的紧凑格式：整元省略 .00（如 ¥9,493），有角分时保留两位（如 ¥9,493.50）。
+     * 只用于卡片摘要，流水明细仍使用 [format]。
+     */
+    fun formatShort(cents: Long): String {
+        val negative = cents < 0
+        val absCents = abs(cents)
+        val yuan = absCents / 100
+        val fen = (absCents % 100).toInt()
+        val grouped = groupThousands(yuan)
+        val body = if (fen == 0) grouped else "$grouped.${fen.toString().padStart(2, '0')}"
+        return (if (negative) "-" else "") + SYMBOL + body
+    }
+
     /** 不带货币符号，用于输入框回填：1234567 → 12345.67 */
     fun plain(cents: Long): String {
         val negative = cents < 0

@@ -7,6 +7,8 @@ import androidx.navigation.toRoute
 import com.local.lifebook.core.database.entity.ScheduleEntity
 import com.local.lifebook.core.model.RepeatRule
 import com.local.lifebook.core.model.RepeatType
+import com.local.lifebook.core.reminder.ReminderCoordinator
+import com.local.lifebook.core.settings.SettingsRepository
 import com.local.lifebook.core.time.endExclusiveMillis
 import com.local.lifebook.core.time.startOfDayMillis
 import com.local.lifebook.core.time.toLocalDate
@@ -21,6 +23,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -48,6 +51,7 @@ data class ScheduleFormState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val error: String? = null,
+    val notificationsEnabled: Boolean = true,
 ) {
     val isEditing: Boolean get() = id > 0L
 }
@@ -57,6 +61,8 @@ class ScheduleEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ScheduleRepository,
     private val scheduler: ScheduleReminderScheduler,
+    private val settingsRepository: SettingsRepository,
+    private val reminderCoordinator: ReminderCoordinator,
 ) : ViewModel() {
 
     private val route: ScheduleEditRoute = savedStateHandle.toRoute()
@@ -70,6 +76,15 @@ class ScheduleEditViewModel @Inject constructor(
 
     fun update(transform: (ScheduleFormState) -> ScheduleFormState) {
         _state.update(transform)
+    }
+
+    /** 编辑页轻提示里直接打开应用内通知开关并重排提醒 */
+    fun enableNotifications() {
+        viewModelScope.launch {
+            settingsRepository.setNotificationsEnabled(true)
+            runCatching { reminderCoordinator.rescheduleAll() }
+            _state.update { it.copy(notificationsEnabled = true) }
+        }
     }
 
     fun setRepeatType(type: RepeatType) {
@@ -175,6 +190,7 @@ class ScheduleEditViewModel @Inject constructor(
     }
 
     private suspend fun load() {
+        val settings = settingsRepository.settings.first()
         if (route.scheduleId <= 0L) {
             val date = if (route.dateEpochDay > 0L) {
                 LocalDate.ofEpochDay(route.dateEpochDay)
@@ -189,6 +205,9 @@ class ScheduleEditViewModel @Inject constructor(
                     yearlyMonth = date.monthValue,
                     yearlyDay = date.dayOfMonth,
                     weekdaysMask = 1 shl (date.dayOfWeek.value - 1),
+                    // 新建日程预填设置里的默认提醒（-1 表示不提醒）
+                    remindMinutes = settings.defaultRemindMinutes,
+                    notificationsEnabled = settings.notificationsEnabled,
                     loading = false,
                 )
             }
@@ -226,6 +245,7 @@ class ScheduleEditViewModel @Inject constructor(
             yearlyDay = rule?.day?.takeIf { it in 1..31 } ?: startDate.dayOfMonth,
             everyNDays = rule?.everyNDays?.takeIf { it > 0 } ?: 2,
             loading = false,
+            notificationsEnabled = settings.notificationsEnabled,
         )
     }
 

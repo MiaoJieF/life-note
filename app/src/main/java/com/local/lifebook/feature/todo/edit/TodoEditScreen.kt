@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -23,7 +22,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +47,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.database.entity.TodoEntity
+import com.local.lifebook.core.designsystem.component.FormOptionGroup
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.TonalChip
 import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.model.TodoPriority
+import com.local.lifebook.core.reminder.ReminderChannel
+import com.local.lifebook.core.reminder.ReminderInlineHint
+import com.local.lifebook.core.reminder.rememberReminderHealth
 import java.time.Instant
 import java.time.ZoneOffset
 import com.local.lifebook.core.designsystem.feedback.tapFeedback
@@ -64,6 +68,7 @@ fun TodoEditScreen(
     viewModel: TodoEditViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val health by rememberReminderHealth()
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -80,28 +85,18 @@ fun TodoEditScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Text(
-                text = if (state.isEditing) "编辑任务" else "新建任务",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            TextButton(onClick = viewModel::save, enabled = !state.saving) {
-                if (state.saving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("保存")
-                }
-            }
-        }
+        SecondaryTopBar(
+            title = if (state.isEditing) "编辑任务" else "新建任务",
+            onBack = onBack,
+            actionText = "保存",
+            onAction = viewModel::save,
+            actionEnabled = !state.saving,
+            actionContent = if (state.saving) {
+                { CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) }
+            } else {
+                null
+            },
+        )
 
         Column(
             modifier = Modifier
@@ -120,27 +115,26 @@ fun TodoEditScreen(
             )
 
             FormSection("清单") {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                FormOptionGroup {
                     state.lists.forEach { list ->
-                        FilterChip(
+                        TonalChip(
+                            label = list.name,
                             selected = state.listId == list.id,
                             onClick = { viewModel.update { it.copy(listId = list.id) } },
-                            label = { Text(list.name) },
+                            grouped = true,
                         )
                     }
                 }
             }
 
             FormSection("优先级") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormOptionGroup {
                     TodoPriority.entries.forEach { priority ->
-                        FilterChip(
+                        TonalChip(
+                            label = priority.label(),
                             selected = state.priority == priority,
                             onClick = { viewModel.update { it.copy(priority = priority) } },
-                            label = { Text(priority.label()) },
+                            grouped = true,
                         )
                     }
                 }
@@ -174,49 +168,51 @@ fun TodoEditScreen(
                 }
 
                 FormSection("提醒") {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    FormOptionGroup {
                         reminderOptions.forEach { (value, label) ->
-                            FilterChip(
+                            TonalChip(
+                                label = label,
                                 selected = state.remindMinutes == value,
                                 onClick = { viewModel.update { it.copy(remindMinutes = value) } },
-                                label = { Text(label) },
+                                grouped = true,
                             )
                         }
+                    }
+                    if (state.remindMinutes != null) {
+                        ReminderInlineHint(
+                            health = health,
+                            notificationsEnabled = state.notificationsEnabled,
+                            channel = ReminderChannel.TODO,
+                            onEnableNotifications = viewModel::enableNotifications,
+                        )
                     }
                 }
             }
 
             FormSection("重复") {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                FormOptionGroup {
                     RepeatType.entries.forEach { type ->
-                        FilterChip(
+                        TonalChip(
+                            label = type.label(),
                             selected = state.repeatType == type,
                             onClick = { viewModel.setRepeatType(type) },
-                            label = { Text(type.label()) },
+                            grouped = true,
                         )
                     }
                 }
                 when (state.repeatType) {
-                    RepeatType.WEEKLY -> Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
+                    RepeatType.WEEKLY -> FormOptionGroup {
                         weekdayLabels.forEachIndexed { index, label ->
                             val bit = 1 shl index
-                            FilterChip(
+                            TonalChip(
+                                label = label,
                                 selected = state.weekdaysMask and bit != 0,
                                 onClick = {
                                     viewModel.update {
                                         it.copy(weekdaysMask = it.weekdaysMask xor bit)
                                     }
                                 },
-                                label = { Text(label) },
+                                grouped = true,
                             )
                         }
                     }
@@ -506,6 +502,7 @@ private val reminderOptions = listOf(
     null to "不提醒",
     0 to "准时",
     5 to "提前 5 分钟",
+    10 to "提前 10 分钟",
     15 to "提前 15 分钟",
     30 to "提前 30 分钟",
     60 to "提前 1 小时",

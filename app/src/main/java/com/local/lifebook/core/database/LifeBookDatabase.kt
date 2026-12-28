@@ -156,8 +156,8 @@ abstract class LifeBookDatabase : RoomDatabase() {
          */
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                insertExpenseCategoryIfAbsent(db, "通讯", 0xFF1565C0.toInt(), 8)
-                insertExpenseCategoryIfAbsent(db, "美容", 0xFFAD1457.toInt(), 9)
+                insertExpenseCategoryIfAbsent(db, "通讯", 0xFF5B88B5.toInt(), 8)
+                insertExpenseCategoryIfAbsent(db, "美容", 0xFFB26B80.toInt(), 9)
             }
         }
 

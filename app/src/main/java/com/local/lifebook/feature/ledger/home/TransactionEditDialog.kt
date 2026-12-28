@@ -24,14 +24,16 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.local.lifebook.core.designsystem.component.SegmentedTabs
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +56,7 @@ import com.local.lifebook.core.model.TransactionKind
 import com.local.lifebook.core.time.toEpochMillis
 import com.local.lifebook.core.time.toLocalDate
 import com.local.lifebook.core.util.MoneyFormatter
+import com.local.lifebook.feature.ledger.component.normalizeCategoryColor
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -92,10 +95,22 @@ fun TransactionEditDialog(
     val selectedCategory = kindCategories.firstOrNull { it.id == categoryId }
     val selectedAccount = accounts.firstOrNull { it.id == accountId }
 
+    // 编辑弹窗必须完全不透明：默认 surfaceContainerHigh 带 0.80 透明度，会让后方流水透出来
+    val editFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    )
+
     AlertDialog(
         modifier = Modifier.tapFeedback(),
         onDismissRequest = onDismiss,
         title = { Text(text = "编辑流水") },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
         text = {
             Column(
                 modifier = Modifier
@@ -103,24 +118,16 @@ fun TransactionEditDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = kind == TransactionKind.EXPENSE,
-                        onClick = {
-                            kind = TransactionKind.EXPENSE
-                            categoryId = null
-                        },
-                        label = { Text("支出") },
-                    )
-                    FilterChip(
-                        selected = kind == TransactionKind.INCOME,
-                        onClick = {
-                            kind = TransactionKind.INCOME
-                            categoryId = null
-                        },
-                        label = { Text("收入") },
-                    )
-                }
+                SegmentedTabs(
+                    options = listOf("支出", "收入"),
+                    selectedIndex = if (kind == TransactionKind.EXPENSE) 0 else 1,
+                    onSelect = { index ->
+                        kind = if (index == 0) TransactionKind.EXPENSE else TransactionKind.INCOME
+                        categoryId = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    dense = true,
+                )
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
@@ -131,6 +138,8 @@ fun TransactionEditDialog(
                     prefix = { Text("¥") },
                     textStyle = MaterialTheme.typography.headlineSmall,
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = editFieldColors,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 CategorySelector(
@@ -162,6 +171,8 @@ fun TransactionEditDialog(
                     label = { Text("备注") },
                     placeholder = { Text("可选") },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = editFieldColors,
                 )
             }
         },
@@ -202,6 +213,9 @@ fun TransactionEditDialog(
         DatePickerDialog(
             modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
+            colors = DatePickerDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -241,7 +255,7 @@ private fun CategorySelector(
                     modifier = Modifier
                         .size(10.dp)
                         .background(
-                            color = category?.let { Color(it.color) }
+                            color = category?.let { Color(normalizeCategoryColor(it.color)) }
                                 ?: MaterialTheme.colorScheme.outline,
                             shape = CircleShape,
                         ),
@@ -270,7 +284,7 @@ private fun CategorySelector(
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(Color(item.color), CircleShape),
+                                .background(Color(normalizeCategoryColor(item.color)), CircleShape),
                         )
                     },
                     trailingIcon = {

@@ -13,6 +13,7 @@ import com.local.lifebook.core.model.BookStatus
 import com.local.lifebook.core.model.FocusMode
 import com.local.lifebook.core.model.TransactionKind
 import com.local.lifebook.core.time.endExclusiveMillis
+import com.local.lifebook.core.time.startOfDayMillis
 import com.local.lifebook.core.time.toLocalDate
 import com.local.lifebook.feature.anniversary.domain.AnniversaryDateCalculator
 import com.local.lifebook.feature.anniversary.domain.AnniversaryOccurrence
@@ -72,8 +73,20 @@ data class HomeLedgerSummary(
     val expenseToday: Long = 0,
     val incomeToday: Long = 0,
     val days: List<HomeLedgerDay> = emptyList(),
+    val monthExpense: Long = 0,
+    val monthIncome: Long = 0,
 ) {
     val hasTodayRecord: Boolean get() = expenseToday > 0 || incomeToday > 0
+    val monthBalance: Long get() = monthIncome - monthExpense
+    val hasMonthRecord: Boolean get() = monthExpense > 0 || monthIncome > 0
+}
+
+/** 今日待办进度：done 为今天完成的数量，total 为今天到期/逾期且未过期放弃的任务总数。 */
+data class HomeTodoCounts(
+    val done: Int = 0,
+    val total: Int = 0,
+) {
+    val remaining: Int get() = (total - done).coerceAtLeast(0)
 }
 
 data class HomeFocusSummary(
@@ -84,6 +97,12 @@ data class HomeFocusSummary(
 data class HomeReadingSummary(
     val book: BookEntity,
     val latestExcerpt: ExcerptEntity?,
+)
+
+/** 今日页「最近摘录」卡：任意书籍的最新一条摘录 + 来源书名。 */
+data class HomeExcerptSummary(
+    val excerpt: ExcerptEntity,
+    val bookTitle: String,
 )
 
 /**
@@ -113,6 +132,24 @@ object HomeAggregator {
             .take(limit)
             .map { HomeTodoItem(entity = it, overdue = TodoTimeRules.isOverdue(it.dueAt, it.completedAt, now)) }
             .toList()
+    }
+
+    /** 今日待办数量：今天到期/逾期且未放弃的任务里，已完成与待处理各有多少。 */
+    fun todayTodoCounts(
+        todos: List<TodoEntity>,
+        today: LocalDate,
+    ): HomeTodoCounts {
+        val endOfToday = today.endExclusiveMillis()
+        val startOfToday = today.startOfDayMillis()
+        val due = todos.asSequence()
+            .filter { it.parentId == null && it.dueAt != null && (it.dueAt ?: Long.MAX_VALUE) < endOfToday }
+            .toList()
+        val done = due.count { todo ->
+            val completedAt = todo.completedAt
+            completedAt != null && completedAt >= startOfToday && completedAt < endOfToday
+        }
+        val remaining = due.count { it.completedAt == null }
+        return HomeTodoCounts(done = done, total = done + remaining)
     }
 
     /** 今日习惯：只展示今天被排期到的活跃习惯，并按习惯原始顺序排列。 */
@@ -182,12 +219,22 @@ object HomeAggregator {
             .filter { it.kind == TransactionKind.EXPENSE }
             .groupBy { it.occurredAt.toLocalDate() }
             .mapValues { (_, list) -> list.sumOf { it.amount } }
+        val monthTransactions = transactions.filter {
+            val date = it.occurredAt.toLocalDate()
+            date.year == today.year && date.monthValue == today.monthValue
+        }
         return HomeLedgerSummary(
             expenseToday = expenseByDay[today] ?: 0,
             incomeToday = transactions
                 .filter { it.kind == TransactionKind.INCOME && it.occurredAt.toLocalDate() == today }
                 .sumOf { it.amount },
             days = window.map { HomeLedgerDay(it, expenseByDay[it] ?: 0) },
+            monthExpense = monthTransactions
+                .filter { it.kind == TransactionKind.EXPENSE }
+                .sumOf { it.amount },
+            monthIncome = monthTransactions
+                .filter { it.kind == TransactionKind.INCOME }
+                .sumOf { it.amount },
         )
     }
 
@@ -214,16 +261,31 @@ object HomeAggregator {
         )
     }
 
+    /** 最近摘录：取任意书籍里最新的一条摘录（不再要求书在「在读」状态），附上来源书名。 */
+    fun recentExcerpt(
+        books: List<BookEntity>,
+        excerpts: List<ExcerptEntity>,
+    ): HomeExcerptSummary? {
+        val latest = excerpts.maxWithOrNull(
+            compareBy<ExcerptEntity> { it.createdAt }.thenBy { it.id },
+        ) ?: return null
+        val title = books.firstOrNull { it.id == latest.bookId }?.title?.takeIf { it.isNotBlank() }
+            ?: "未分类"
+        return HomeExcerptSummary(excerpt = latest, bookTitle = title)
+    }
+
     /** 首页是否完全空白：用于决定是否展示引导卡片。 */
     fun isEmpty(state: HomeSnapshot): Boolean =
         state.todos.isEmpty() &&
             state.habits.isEmpty() &&
             state.anniversary == null &&
             !state.ledger.hasTodayRecord &&
+            !state.ledger.hasMonthRecord &&
             state.ledger.days.all { it.expense == 0L } &&
             state.focus.minutes == 0 &&
             state.focus.pomodoros == 0 &&
-            state.reading == null
+            state.reading == null &&
+            state.recentExcerpt == null
 }
 
 /**
@@ -236,6 +298,9 @@ data class HomeSnapshot(
     val ledger: HomeLedgerSummary = HomeLedgerSummary(),
     val focus: HomeFocusSummary = HomeFocusSummary(),
     val reading: HomeReadingSummary? = null,
+    val todoDone: Int = 0,
+    val todoTotal: Int = 0,
+    val recentExcerpt: HomeExcerptSummary? = null,
 ) {
     val isEmpty: Boolean get() = HomeAggregator.isEmpty(this)
 }

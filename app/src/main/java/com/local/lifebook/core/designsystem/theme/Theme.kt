@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.local.lifebook.core.settings.AppSettings
 import com.local.lifebook.core.settings.DarkModePreference
+import kotlin.math.pow
 
 /**
  * 可选主题色。每个预设给出浅色与深色模式下的三组强调色种子，
@@ -33,95 +34,116 @@ enum class ThemePreset(
     val lightBackground: Color,
     val darkBackground: Color,
 ) {
-    TEAL(
-        label = "青绿",
-        lightPrimary = Color(0xFF2E6F63),
-        lightSecondary = Color(0xFFB4602D),
-        lightTertiary = Color(0xFF4A635C),
-        darkPrimary = Color(0xFF96D4C6),
-        darkSecondary = Color(0xFFFFB68D),
-        darkTertiary = Color(0xFFB1CCC3),
-        lightBackground = Color(0xFFF6FBF8),
-        darkBackground = Color(0xFF0F1513),
+    // 默认主题：墨白。新预设只能追加到末尾；旧的青绿/靛蓝/暖橙/玫红/墨紫/经典蓝白已移除。
+    INK_WHITE(
+        label = "墨白",
+        lightPrimary = Color(0xFF2B3032),
+        lightSecondary = Color(0xFF6C7473),
+        lightTertiary = Color(0xFFAB825B),
+        darkPrimary = Color(0xFFD5DBDD),
+        darkSecondary = Color(0xFFA9B4B4),
+        darkTertiary = Color(0xFFDCB894),
+        lightBackground = Color(0xFFF7F5F0),
+        darkBackground = Color(0xFF0F1112),
     ),
-    INDIGO(
-        label = "靛蓝",
-        lightPrimary = Color(0xFF3F5F9E),
-        lightSecondary = Color(0xFF7A5BA6),
-        lightTertiary = Color(0xFF3F7C8C),
-        darkPrimary = Color(0xFFB3C5FF),
-        darkSecondary = Color(0xFFD6BCFF),
-        darkTertiary = Color(0xFF8FD3E8),
-        lightBackground = Color(0xFFF7F9FF),
-        darkBackground = Color(0xFF10131A),
+    SEA_SALT(
+        label = "海盐蓝",
+        lightPrimary = Color(0xFF3D5C75),
+        lightSecondary = Color(0xFF587984),
+        lightTertiary = Color(0xFFB4896A),
+        darkPrimary = Color(0xFFA9C6DC),
+        darkSecondary = Color(0xFFA6C3CC),
+        darkTertiary = Color(0xFFE3BC9D),
+        lightBackground = Color(0xFFF4F7F9),
+        darkBackground = Color(0xFF0D1318),
     ),
-    ORANGE(
-        label = "暖橙",
-        lightPrimary = Color(0xFF9A5426),
-        lightSecondary = Color(0xFFA34A5E),
-        lightTertiary = Color(0xFF6B7A3A),
-        darkPrimary = Color(0xFFFFB68D),
-        darkSecondary = Color(0xFFFFB1C1),
-        darkTertiary = Color(0xFFC8D98A),
-        lightBackground = Color(0xFFFFF9F4),
-        darkBackground = Color(0xFF17110D),
+    PINE_MIST(
+        label = "松烟绿",
+        lightPrimary = Color(0xFF315248),
+        lightSecondary = Color(0xFF5F756B),
+        lightTertiary = Color(0xFFB28A62),
+        darkPrimary = Color(0xFFA6C8B8),
+        darkSecondary = Color(0xFFAEC3B7),
+        darkTertiary = Color(0xFFDEB993),
+        lightBackground = Color(0xFFF3F6F4),
+        darkBackground = Color(0xFF0C1310),
     ),
-    ROSE(
-        label = "玫红",
-        lightPrimary = Color(0xFF9C3F5F),
-        lightSecondary = Color(0xFF8A5A2F),
-        lightTertiary = Color(0xFF6B5B9A),
-        darkPrimary = Color(0xFFFFB1C5),
-        darkSecondary = Color(0xFFFFCC9E),
-        darkTertiary = Color(0xFFCFC2FF),
-        lightBackground = Color(0xFFFFF7FA),
-        darkBackground = Color(0xFF181014),
+    CLAY_SAND(
+        label = "陶砂",
+        lightPrimary = Color(0xFF9C5F4A),
+        lightSecondary = Color(0xFF776B60),
+        lightTertiary = Color(0xFF6E7962),
+        darkPrimary = Color(0xFFE6B49E),
+        darkSecondary = Color(0xFFD0BEB0),
+        darkTertiary = Color(0xFFB5C0A4),
+        lightBackground = Color(0xFFFAF6F1),
+        darkBackground = Color(0xFF15100D),
     ),
-    VIOLET(
-        label = "墨紫",
-        lightPrimary = Color(0xFF67548E),
-        lightSecondary = Color(0xFF8A5A80),
-        lightTertiary = Color(0xFF3F6B8A),
-        darkPrimary = Color(0xFFCFBDFF),
-        darkSecondary = Color(0xFFF0B8E5),
-        darkTertiary = Color(0xFF9DC8E8),
-        lightBackground = Color(0xFFFAF8FF),
-        darkBackground = Color(0xFF141118),
-    ),
-    // 默认主题：经典蓝白。新预设只能追加到末尾，避免已保存的序号指向别的主题。
-    BLUE_WHITE(
-        label = "经典蓝白",
-        lightPrimary = Color(0xFF1F5FA8),
-        lightSecondary = Color(0xFF3E6E9E),
-        lightTertiary = Color(0xFF5C6B80),
-        darkPrimary = Color(0xFFA9C8FF),
-        darkSecondary = Color(0xFF93B8D9),
-        darkTertiary = Color(0xFFAFC0D6),
-        lightBackground = Color(0xFFF7FAFE),
-        darkBackground = Color(0xFF0D1117),
-    ),
-    CREAM(
+    OAT_MILK(
         label = "奶白",
-        lightPrimary = Color(0xFF8A6A4B),
-        lightSecondary = Color(0xFFA8737A),
-        lightTertiary = Color(0xFF7C7A5A),
-        darkPrimary = Color(0xFFE7CDA9),
-        darkSecondary = Color(0xFFEBB8BE),
-        darkTertiary = Color(0xFFCFC8A2),
-        lightBackground = Color(0xFFFFFBF4),
-        darkBackground = Color(0xFF16120E),
+        lightPrimary = Color(0xFF6F5645),
+        lightSecondary = Color(0xFF8E6852),
+        lightTertiary = Color(0xFF6F775E),
+        darkPrimary = Color(0xFFE8CBB2),
+        darkSecondary = Color(0xFFD6B09B),
+        darkTertiary = Color(0xFFBEC5A8),
+        lightBackground = Color(0xFFFBF8F3),
+        darkBackground = Color(0xFF151210),
+    ),
+    ORANGE_SODA(
+        label = "蜜橘汽水",
+        lightPrimary = Color(0xFFC7521B),
+        lightSecondary = Color(0xFF0E7B8A),
+        lightTertiary = Color(0xFFE9B33F),
+        darkPrimary = Color(0xFFFFB58C),
+        darkSecondary = Color(0xFF72D3CE),
+        darkTertiary = Color(0xFFF5D27A),
+        lightBackground = Color(0xFFFFF8F1),
+        darkBackground = Color(0xFF1A0F0A),
+    ),
+    LIME_SODA(
+        label = "青柠苏打",
+        lightPrimary = Color(0xFF1F8554),
+        lightSecondary = Color(0xFF0E7B8A),
+        lightTertiary = Color(0xFFF0B43C),
+        darkPrimary = Color(0xFF9BE3B4),
+        darkSecondary = Color(0xFF7AD8E3),
+        darkTertiary = Color(0xFFFFD475),
+        lightBackground = Color(0xFFF5FBF6),
+        darkBackground = Color(0xFF0C1711),
     ),
 }
 
+/** 越界序号回退到默认主题，避免设置文件异常时崩溃或落到错误配色。 */
 fun themePresetOf(index: Int): ThemePreset =
-    ThemePreset.entries[index.coerceIn(0, ThemePreset.entries.lastIndex)]
+    ThemePreset.entries.getOrElse(index) { ThemePreset.INK_WHITE }
 
-private val Ink = Color(0xFF1A1C1B)
-private val InkMuted = Color(0xFF5C635F)
-private val OutlineLight = Color(0xFF8A938E)
+private val Ink = Color(0xFF232729)
+private val InkMuted = Color(0xFF6C7371)
+private val OutlineLight = Color(0xFF8C938E)
 private val Paper = Color(0xFFE2E6E3)
 private val PaperMuted = Color(0xFFC0C9C4)
 private val OutlineDark = Color(0xFF8A948F)
+
+private fun relativeLuminance(color: Color): Float {
+    fun channel(value: Float): Float =
+        if (value <= 0.03928f) value / 12.92f else ((value + 0.055f) / 1.055f).pow(2.4f)
+    return 0.2126f * channel(color.red) +
+        0.7152f * channel(color.green) +
+        0.0722f * channel(color.blue)
+}
+
+private fun contrastRatio(a: Color, b: Color): Float {
+    val la = relativeLuminance(a)
+    val lb = relativeLuminance(b)
+    val lighter = maxOf(la, lb)
+    val darker = minOf(la, lb)
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+/** 按 4.5:1 对比度在白字与墨色字之间自动选择前景色，亮色点缀色上不再出现看不清的白字。 */
+private fun onColorFor(background: Color): Color =
+    if (contrastRatio(background, Color.White) >= 4.5f) Color.White else Ink
 
 private fun lightScheme(preset: ThemePreset) = run {
     val primary = preset.lightPrimary
@@ -130,16 +152,16 @@ private fun lightScheme(preset: ThemePreset) = run {
     val background = preset.lightBackground
     lightColorScheme(
         primary = primary,
-        onPrimary = Color.White,
+        onPrimary = onColorFor(primary),
         primaryContainer = lerp(Color.White, primary, 0.22f),
         onPrimaryContainer = lerp(Ink, primary, 0.32f),
         inversePrimary = lerp(Color.White, primary, 0.72f),
         secondary = secondary,
-        onSecondary = Color.White,
+        onSecondary = onColorFor(secondary),
         secondaryContainer = lerp(Color.White, secondary, 0.30f),
         onSecondaryContainer = lerp(Ink, secondary, 0.30f),
         tertiary = tertiary,
-        onTertiary = Color.White,
+        onTertiary = onColorFor(tertiary),
         tertiaryContainer = lerp(Color.White, tertiary, 0.26f),
         onTertiaryContainer = lerp(Ink, tertiary, 0.30f),
         background = background,
@@ -157,11 +179,10 @@ private fun lightScheme(preset: ThemePreset) = run {
         surfaceBright = Color.White,
         surfaceDim = lerp(Color.White, primary, 0.16f),
         surfaceContainerLowest = Color.White,
-        // Low/High 带透明度：卡片、底部弹层与对话框统一呈现玻璃质感，
-        // 背景渐变从容器下透出；surfaceContainer 保持不透明，保证菜单可读性。
-        surfaceContainerLow = lerp(Color.White, primary, 0.028f).copy(alpha = 0.62f),
+        // 4.0：卡片、菜单与底部弹层统一使用不透明表面色，只有底部导航保留毛玻璃。
+        surfaceContainerLow = lerp(Color.White, primary, 0.028f),
         surfaceContainer = lerp(Color.White, primary, 0.048f),
-        surfaceContainerHigh = lerp(Color.White, primary, 0.072f).copy(alpha = 0.80f),
+        surfaceContainerHigh = lerp(Color.White, primary, 0.072f),
         surfaceContainerHighest = lerp(Color.White, primary, 0.098f),
     )
 }
@@ -200,9 +221,9 @@ private fun darkScheme(preset: ThemePreset) = run {
         surfaceBright = lerp(background, Color.White, 0.12f),
         surfaceDim = background,
         surfaceContainerLowest = background,
-        surfaceContainerLow = lerp(background, primary, 0.06f).copy(alpha = 0.60f),
+        surfaceContainerLow = lerp(background, primary, 0.06f),
         surfaceContainer = lerp(background, primary, 0.09f),
-        surfaceContainerHigh = lerp(background, primary, 0.12f).copy(alpha = 0.82f),
+        surfaceContainerHigh = lerp(background, primary, 0.12f),
         surfaceContainerHighest = lerp(background, primary, 0.15f),
     )
 }
@@ -213,11 +234,11 @@ private fun glassTokensFor(scheme: ColorScheme, dark: Boolean): GlassTokens =
         val base = scheme.background
         GlassTokens(
             base = base,
-            container = lerp(base, Color.White, 0.07f).copy(alpha = 0.55f),
-            border = Color.White.copy(alpha = 0.12f),
-            navContainer = lerp(base, Color.White, 0.09f).copy(alpha = 0.78f),
+            container = lerp(base, Color.White, 0.07f),
+            border = Color.White.copy(alpha = 0.10f),
+            navContainer = lerp(base, Color.White, 0.09f).copy(alpha = 0.82f),
             navBorder = Color.White.copy(alpha = 0.14f),
-            sheetContainer = lerp(base, Color.White, 0.10f).copy(alpha = 0.88f),
+            sheetContainer = lerp(base, Color.White, 0.10f),
             glowPrimary = 0.24f,
             glowTertiary = 0.18f,
             blurRadius = 24.dp,
@@ -225,13 +246,13 @@ private fun glassTokensFor(scheme: ColorScheme, dark: Boolean): GlassTokens =
     } else {
         GlassTokens(
             base = scheme.background,
-            container = Color.White.copy(alpha = 0.55f),
-            border = Color.White.copy(alpha = 0.65f),
-            navContainer = Color.White.copy(alpha = 0.78f),
-            navBorder = Color.White.copy(alpha = 0.65f),
-            sheetContainer = Color.White.copy(alpha = 0.82f),
-            glowPrimary = 0.16f,
-            glowTertiary = 0.14f,
+            container = Color.White,
+            border = Color(0xFF232729).copy(alpha = 0.085f),
+            navContainer = Color.White.copy(alpha = 0.90f),
+            navBorder = Color.White.copy(alpha = 0.75f),
+            sheetContainer = Color.White,
+            glowPrimary = 0.12f,
+            glowTertiary = 0.10f,
             blurRadius = 24.dp,
         )
     }
@@ -273,6 +294,7 @@ fun LifeBookTheme(
         }
     }
     val glassTokens = remember(baseScheme, darkTheme) { glassTokensFor(baseScheme, darkTheme) }
+    val lifeTokens = remember(baseScheme, darkTheme) { lifeBookTokensFor(baseScheme, darkTheme) }
     // 各页 Scaffold 默认用 background 铺满整屏；这里把 alpha 归零，改由 AppBackground 画渐变。
     // 颜色值本身保持一致，Scaffold 的 contentColorFor(background) 仍能正确解析出 onBackground。
     val colorScheme = remember(baseScheme) {
@@ -284,6 +306,8 @@ fun LifeBookTheme(
     ) {
         CompositionLocalProvider(
             LocalGlassTokens provides glassTokens,
+            LocalLifeBookTokens provides lifeTokens,
+            LocalSemanticColors provides if (darkTheme) DarkSemanticColors else LightSemanticColors,
             content = content,
         )
     }

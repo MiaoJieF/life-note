@@ -13,6 +13,7 @@ import com.local.lifebook.core.time.toLocalDate
 import com.local.lifebook.core.util.MoneyFormatter
 import com.local.lifebook.feature.ledger.NewTransaction
 import com.local.lifebook.feature.ledger.TransactionRow
+import com.local.lifebook.feature.ledger.component.normalizeCategoryColor
 import com.local.lifebook.feature.ledger.data.LedgerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
  * 记账首页：按月取流水，筛选在内存中完成（单月数据量小，交互更即时），
  * 汇总金额始终基于未筛选的当月流水，避免搜索时总额跳变。
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LedgerHomeViewModel @Inject constructor(
     private val repository: LedgerRepository,
@@ -43,6 +45,11 @@ class LedgerHomeViewModel @Inject constructor(
         repository.allTransactions(m.startMillis(), m.endExclusiveMillis())
     }
 
+    private val previousTransactions = month.flatMapLatest { m ->
+        val previous = m.minusMonths(1)
+        repository.allTransactions(previous.startMillis(), previous.endExclusiveMillis())
+    }
+
     private val categories = combine(
         repository.categories(TransactionKind.EXPENSE),
         repository.categories(TransactionKind.INCOME),
@@ -54,11 +61,12 @@ class LedgerHomeViewModel @Inject constructor(
 
     val uiState: StateFlow<LedgerHomeUiState> = combine(
         data,
+        previousTransactions,
         filter,
         categories,
         repository.accounts,
-    ) { data, filter, categories, accounts ->
-        buildState(data, filter, categories, accounts)
+    ) { data, previous, filter, categories, accounts ->
+        buildState(data, previous, filter, categories, accounts)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -95,7 +103,11 @@ class LedgerHomeViewModel @Inject constructor(
 
     fun toggleFilters() = filter.update { it.copy(expanded = !it.expanded) }
 
-    fun clearFilters() = filter.update { HomeFilter(expanded = it.expanded) }
+    fun toggleSort() = filter.update { it.copy(sortAscending = !it.sortAscending) }
+
+    fun clearFilters() = filter.update {
+        HomeFilter(expanded = it.expanded, sortAscending = it.sortAscending)
+    }
 
     /** 快捷记账面板内新建自定义一级分类，创建成功后回调新分类 id 以便自动选中。 */
     fun addCategory(
@@ -159,6 +171,7 @@ class LedgerHomeViewModel @Inject constructor(
 
     private fun buildState(
         data: Triple<YearMonth, List<TransactionEntity>, List<TransactionEntity>>,
+        previousMonthTransactions: List<TransactionEntity>,
         filter: HomeFilter,
         categories: Pair<List<CategoryEntity>, List<CategoryEntity>>,
         accounts: List<AccountEntity>,
@@ -172,7 +185,7 @@ class LedgerHomeViewModel @Inject constructor(
             return TransactionRow(
                 entity = entity,
                 categoryName = category?.name ?: "未分类",
-                categoryColor = category?.color ?: 0,
+                categoryColor = category?.color?.let(::normalizeCategoryColor) ?: 0,
                 accountName = accountById[entity.accountId]?.name ?: "已归档账户",
             )
         }
@@ -201,13 +214,24 @@ class LedgerHomeViewModel @Inject constructor(
 
         val groups = filtered
             .groupBy { it.occurredAt.toLocalDate() }
-            .toSortedMap(compareByDescending { it })
+            .let { byDate ->
+                if (filter.sortAscending) {
+                    byDate.toSortedMap(compareBy { it })
+                } else {
+                    byDate.toSortedMap(compareByDescending { it })
+                }
+            }
             .map { (date, dayTransactions) ->
                 DayGroup(
                     date = date,
                     expense = dayTransactions.filter { it.kind == TransactionKind.EXPENSE }.sumOf { it.amount },
                     income = dayTransactions.filter { it.kind == TransactionKind.INCOME }.sumOf { it.amount },
-                    rows = dayTransactions.sortedByDescending { it.occurredAt }.map(::toRow),
+                    rows = dayTransactions
+                        .let { list ->
+                            if (filter.sortAscending) list.sortedBy { it.occurredAt }
+                            else list.sortedByDescending { it.occurredAt }
+                        }
+                        .map(::toRow),
                 )
             }
 
@@ -215,6 +239,9 @@ class LedgerHomeViewModel @Inject constructor(
             month = month,
             expenseTotal = expenseTotal,
             incomeTotal = incomeTotal,
+            previousExpenseTotal = previousMonthTransactions
+                .filter { it.kind == TransactionKind.EXPENSE }
+                .sumOf { it.amount },
             groups = groups,
             drafts = drafts.map(::toRow),
             expenses = categories.first,

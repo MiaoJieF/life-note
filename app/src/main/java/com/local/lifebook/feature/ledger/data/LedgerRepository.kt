@@ -46,6 +46,7 @@ class LedgerRepository @Inject constructor(
     val accountDeltas: Flow<List<AccountDelta>> = transactionDao.observeAccountDeltas()
     val drafts: Flow<List<TransactionEntity>> = transactionDao.observeDrafts()
     val draftCount: Flow<Int> = transactionDao.observeDraftCount()
+    val allTransactions: Flow<List<TransactionEntity>> = transactionDao.observeAll()
 
     fun categories(kind: TransactionKind): Flow<List<CategoryEntity>> =
         ledgerDao.observeCategories(kind)

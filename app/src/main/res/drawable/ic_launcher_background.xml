@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动图标背景：深蓝渐变，与前台书页形成冷色对比 -->
+<!-- 启动图标背景：暖纸渐变 + 右上角古铜柔光，呼应「墨白」主题 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -11,15 +11,49 @@
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="0"
-                android:startY="0"
-                android:endX="0"
-                android:endY="108">
+                android:startX="12"
+                android:startY="6"
+                android:endX="94"
+                android:endY="102">
                 <item
-                    android:color="#FF4C86C6"
+                    android:color="#FFF7F5F0"
                     android:offset="0" />
                 <item
-                    android:color="#FF16395F"
+                    android:color="#FFECE9E2"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="82"
+                android:centerY="20"
+                android:gradientRadius="54">
+                <item
+                    android:color="#66CBA67D"
+                    android:offset="0" />
+                <item
+                    android:color="#00CBA67D"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="20"
+                android:centerY="92"
+                android:gradientRadius="48">
+                <item
+                    android:color="#33CFCBC2"
+                    android:offset="0" />
+                <item
+                    android:color="#00CFCBC2"
                     android:offset="1" />
             </gradient>
         </aapt:attr>

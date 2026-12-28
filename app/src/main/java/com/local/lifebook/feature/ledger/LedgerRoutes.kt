@@ -20,3 +20,7 @@ data object LedgerCategoriesRoute
 
 @Serializable
 data object LedgerRecurringRoute
+
+/** 独立搜索页：从记账首页标题栏的搜索图标进入，跨月份检索全部流水。 */
+@Serializable
+data object LedgerSearchRoute

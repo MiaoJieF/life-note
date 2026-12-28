@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.local.lifebook.core.designsystem.component.LifeCircleIconButton
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.feature.search.domain.SearchHit
 import com.local.lifebook.feature.search.domain.SearchTarget
@@ -44,17 +44,19 @@ fun GlobalSearchScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
+            LifeCircleIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "返回",
+                onClick = onBack,
+            )
             OutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::setQuery,
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("搜索待办、日程、日记、纪念日、读书") },
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+                placeholder = { Text("搜索待办、日程、日记、纪念日、摘录") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(24.dp),

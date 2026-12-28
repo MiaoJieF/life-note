@@ -21,14 +21,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +51,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.database.entity.TodoEntity
 import com.local.lifebook.core.database.entity.TodoListEntity
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.SwipeToDelete
+import com.local.lifebook.core.designsystem.component.TonalChip
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.model.TodoPriority
 import com.local.lifebook.feature.todo.domain.TodoRange
@@ -91,35 +92,25 @@ fun TodoScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-                Text(
-                    text = "待办",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                TextButton(onClick = { showListManager = true }) { Text("清单") }
-            }
+            SecondaryTopBar(
+                title = "待办",
+                onBack = onBack,
+                actionText = "清单",
+                onAction = { showListManager = true },
+            )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TodoRange.entries.forEach { range ->
-                    FilterChip(
+                    TonalChip(
+                        label = range.label,
                         selected = state.range == range,
                         onClick = { viewModel.setRange(range) },
-                        label = { Text(range.label) },
                     )
                 }
             }
@@ -132,16 +123,16 @@ fun TodoScreen(
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(
+                    TonalChip(
+                        label = "全部清单",
                         selected = state.selectedListId == null,
                         onClick = { viewModel.selectList(null) },
-                        label = { Text("全部清单") },
                     )
                     state.lists.forEach { list ->
-                        FilterChip(
+                        TonalChip(
+                            label = "${list.name} ${list.taskCount}",
                             selected = state.selectedListId == list.id,
                             onClick = { viewModel.selectList(list.id) },
-                            label = { Text("${list.name} ${list.taskCount}") },
                         )
                     }
                 }
@@ -185,7 +176,8 @@ fun TodoScreen(
 
                 else -> LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(16.dp),
+                    // 底部留出 FAB 的高度，最后一张卡片可以完整滚到 FAB 上方
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.items, key = { it.entity.id }) { item ->
@@ -402,71 +394,69 @@ private fun TodoCard(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    GlassCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = completed, onCheckedChange = { onToggle() })
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = todo.title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                        textDecoration = if (completed) TextDecoration.LineThrough else null,
-                        color = if (completed) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (todo.priority != TodoPriority.NONE) {
+    SwipeToDelete(
+        onDelete = onDelete,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        GlassCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = completed, onCheckedChange = { onToggle() })
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = todo.priority.label(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (todo.priority == TodoPriority.HIGH) {
-                                MaterialTheme.colorScheme.error
+                            text = todo.title,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (completed) TextDecoration.LineThrough else null,
+                            color = if (completed) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
                             } else {
-                                MaterialTheme.colorScheme.secondary
+                                MaterialTheme.colorScheme.onSurface
                             },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (todo.priority != TodoPriority.NONE) {
+                            Text(
+                                text = todo.priority.label(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (todo.priority == TodoPriority.HIGH) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.secondary
+                                },
+                            )
+                        }
+                    }
+                    if (todo.dueAt != null) {
+                        Text(
+                            text = TodoTimeRules.dueText(todo.dueAt) + if (item.overdue) " · 已过期" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = dueColor,
+                        )
+                    }
+                    val extra = buildList {
+                        if (item.subtaskTotal > 0) add("子任务 ${item.subtaskDone}/${item.subtaskTotal}")
+                        if (todo.tags.isNotBlank()) {
+                            add(todo.tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                                .joinToString(" ") { "#$it" })
+                        }
+                    }
+                    if (extra.isNotEmpty()) {
+                        Text(
+                            text = extra.joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-                if (todo.dueAt != null) {
-                    Text(
-                        text = TodoTimeRules.dueText(todo.dueAt) + if (item.overdue) " · 已过期" else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = dueColor,
-                    )
-                }
-                val extra = buildList {
-                    if (item.subtaskTotal > 0) add("子任务 ${item.subtaskDone}/${item.subtaskTotal}")
-                    if (todo.tags.isNotBlank()) {
-                        add(todo.tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                            .joinToString(" ") { "#$it" })
-                    }
-                }
-                if (extra.isNotEmpty()) {
-                    Text(
-                        text = extra.joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = "删除任务",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.TonalChip
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.time.titleText
 import com.local.lifebook.feature.habit.domain.HabitHeatCell
@@ -51,29 +52,11 @@ fun HabitStatsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = state.habit?.name ?: "习惯统计",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                state.habit?.let { habit ->
-                    Text(
-                        text = com.local.lifebook.feature.habit.domain.HabitSchedule.frequencyLabel(habit),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        SecondaryTopBar(
+            title = state.habit?.name ?: "习惯统计",
+            onBack = onBack,
+            statusText = state.habit?.let { com.local.lifebook.feature.habit.domain.HabitSchedule.frequencyLabel(it) },
+        )
 
         if (state.loading) {
             Box(
@@ -252,12 +235,14 @@ private fun HeatmapCard(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                HabitHeatmapMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = state.mode == mode,
-                        onClick = { onModeChange(mode) },
-                        label = { Text(mode.label) },
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HabitHeatmapMode.entries.forEach { mode ->
+                        TonalChip(
+                            label = mode.label,
+                            selected = state.mode == mode,
+                            onClick = { onModeChange(mode) },
+                        )
+                    }
                 }
             }
 

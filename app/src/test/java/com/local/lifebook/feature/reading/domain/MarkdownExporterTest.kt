@@ -25,19 +25,21 @@ class MarkdownExporterTest {
                 note = "很有启发",
                 page = "P.32",
                 chapter = "第三章",
+                tags = "专注,阅读",
             ),
             excerpt(id = 2L, content = "第二段原文"),
         )
 
         val expected = """
             # 深度工作
-            作者：卡尔·纽波特 ｜ 状态：在读 ｜ 评分：★★★★☆
 
             ## 摘录 1（P.32 · 第三章）
             > 专注是一种稀缺能力
             > 需要刻意练习
 
             我的笔记：很有启发
+
+            标签：#专注 #阅读
 
             ## 摘录 2
             > 第二段原文
@@ -49,8 +51,9 @@ class MarkdownExporterTest {
     @Test
     fun build_withoutExcerpts_endsAfterHeader() {
         val book = BookEntity(title = "空书", author = "", status = BookStatus.FINISHED, rating = 0)
-        val expected = "# 空书\n作者：未填写 ｜ 状态：已读 ｜ 评分：未评分\n"
+        val expected = "# 空书\n"
         assertEquals(expected, MarkdownExporter.build(book, emptyList()))
+        assertEquals("# 未分类\n", MarkdownExporter.build(BookEntity(title = "  "), emptyList()))
     }
 
     @Test
@@ -67,6 +70,7 @@ class MarkdownExporterTest {
         note: String = "",
         page: String = "",
         chapter: String = "",
+        tags: String = "",
     ) = ExcerptEntity(
         id = id,
         bookId = 1L,
@@ -74,6 +78,7 @@ class MarkdownExporterTest {
         note = note,
         page = page,
         chapter = chapter,
+        tags = tags,
         createdAt = 0L,
         updatedAt = 0L,
     )

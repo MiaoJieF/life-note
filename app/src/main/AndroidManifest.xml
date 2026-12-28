@@ -8,8 +8,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- 待办/日程提醒：优先精确闹钟，Android 12+ 未授权时降级为普通闹钟 -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 待办/日程提醒：Android 12 用 SCHEDULE_EXACT_ALARM，Android 13+ 用 USE_EXACT_ALARM 自动获得精确闹钟能力 -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- 设置页可引导用户把生活簿加入电池优化白名单 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- 重启后恢复未到期的待办与日程提醒 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -44,6 +49,10 @@
 
         <receiver
             android:name=".feature.schedule.reminder.ScheduleReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".core.reminder.ReminderSelfCheckReceiver"
             android:exported="false" />
 
         <receiver

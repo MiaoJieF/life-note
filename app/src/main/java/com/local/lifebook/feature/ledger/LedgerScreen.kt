@@ -3,18 +3,17 @@ package com.local.lifebook.feature.ledger
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -24,24 +23,37 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.local.lifebook.core.designsystem.component.SegmentedTabs
 import com.local.lifebook.feature.ledger.accounts.LedgerAccountsScreen
 import com.local.lifebook.feature.ledger.budget.LedgerBudgetScreen
 import com.local.lifebook.feature.ledger.categories.LedgerCategoriesScreen
 import com.local.lifebook.feature.ledger.home.LedgerHomeScreen
 import com.local.lifebook.feature.ledger.recurring.LedgerRecurringScreen
+import com.local.lifebook.feature.ledger.search.LedgerSearchScreen
 import com.local.lifebook.feature.ledger.stats.LedgerStatsScreen
 
 /**
- * 记账模块入口：顶部二级 Tab + 内部 NavHost。
- * 使用二级 Tab 而不是第二层底部栏，避免与全局底部导航叠加。
+ * 记账模块入口：顶部分段导航 + 内部 NavHost。
+ * 流水/统计/预算/账户/分类是页面级导航，统一用「灰底槽 + 实心滑块」分段控件；
+ * 周期账单与独立搜索页是推入的二级页，隐藏分段导航，避免叠两层导航。
  */
 @Composable
 fun LedgerScreen(
     modifier: Modifier = Modifier,
+    quickAddRequest: Int = 0,
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
+    var handledQuickAdd by remember { mutableIntStateOf(0) }
+    LaunchedEffect(quickAddRequest) {
+        if (quickAddRequest > handledQuickAdd) {
+            handledQuickAdd = quickAddRequest
+            if (destination?.hasRoute(LedgerHomeRoute::class) != true) {
+                navController.navigateToTab(LedgerHomeRoute)
+            }
+        }
+    }
     val tabs = listOf(
         "流水" to LedgerHomeRoute,
         "统计" to LedgerStatsRoute,
@@ -52,25 +64,20 @@ fun LedgerScreen(
     val selectedIndex = tabs.indexOfFirst { tab ->
         destination?.hasRoute(tab.second::class) == true
     }.coerceAtLeast(0)
-    val showTabs = destination?.hasRoute(LedgerRecurringRoute::class) != true
+    val isSecondaryPage = destination?.hasRoute(LedgerRecurringRoute::class) == true ||
+        destination?.hasRoute(LedgerSearchRoute::class) == true
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (showTabs) {
-            Row(
+        if (!isSecondaryPage) {
+            SegmentedTabs(
+                options = tabs.map { it.first },
+                selectedIndex = selectedIndex,
+                onSelect = { navController.navigateToTab(tabs[it].second) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    FilterChip(
-                        selected = index == selectedIndex,
-                        onClick = { navController.navigateToTab(tab.second) },
-                        label = { Text(text = tab.first) },
-                    )
-                }
-            }
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .height(38.dp),
+            )
         }
 
         NavHost(
@@ -86,6 +93,9 @@ fun LedgerScreen(
             composable<LedgerHomeRoute> {
                 LedgerHomeScreen(
                     onOpenRecurring = { navController.navigate(LedgerRecurringRoute) },
+                    onOpenSearch = { navController.navigate(LedgerSearchRoute) },
+                    quickAddRequest = quickAddRequest,
+                    onOpenStats = { navController.navigateToTab(LedgerStatsRoute) },
                 )
             }
             composable<LedgerStatsRoute> { LedgerStatsScreen() }
@@ -94,6 +104,9 @@ fun LedgerScreen(
             composable<LedgerCategoriesRoute> { LedgerCategoriesScreen() }
             composable<LedgerRecurringRoute> {
                 LedgerRecurringScreen(onBack = { navController.navigateUp() })
+            }
+            composable<LedgerSearchRoute> {
+                LedgerSearchScreen(onBack = { navController.navigateUp() })
             }
         }
     }

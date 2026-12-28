@@ -18,19 +18,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,11 +39,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.local.lifebook.core.designsystem.component.MonthCalendar
+import com.local.lifebook.core.designsystem.component.CollapsibleMonthCalendar
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.time.dayTitleText
-import com.local.lifebook.core.time.titleText
 import com.local.lifebook.core.time.toLocalTimeText
 import com.local.lifebook.feature.schedule.domain.ScheduleOccurrence
 
@@ -57,6 +57,8 @@ fun ScheduleScreen(
     viewModel: ScheduleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // 默认收成一行周条，点箭头再展开整月，把首屏让给当日日程
+    var calendarExpanded by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -71,50 +73,23 @@ fun ScheduleScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-                Text(
-                    text = "日程",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = "本月 ${state.monthCount} 条",
-                    modifier = Modifier.padding(end = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            SecondaryTopBar(
+                title = "日程",
+                onBack = onBack,
+                statusText = "本月 ${state.monthCount} 条",
+            )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = viewModel::previousMonth) { Text("‹") }
-                Text(
-                    text = state.month.titleText(),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                TextButton(onClick = viewModel::goToday) { Text("今天") }
-                TextButton(onClick = viewModel::nextMonth) { Text("›") }
-            }
-
-            MonthCalendar(
+            CollapsibleMonthCalendar(
                 month = state.month,
                 selectedDate = state.selectedDate,
                 markedDates = state.markedDates,
+                expanded = calendarExpanded,
+                onExpandedChange = { calendarExpanded = it },
                 onSelectDate = viewModel::selectDate,
-                modifier = Modifier.padding(horizontal = 12.dp),
+                onPreviousMonth = viewModel::previousMonth,
+                onNextMonth = viewModel::nextMonth,
+                onToday = viewModel::goToday,
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -170,7 +145,8 @@ fun ScheduleScreen(
 
                 else -> LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(16.dp),
+                    // 底部留出 FAB 的高度，最后一条日程可以完整滚到 FAB 上方
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.dayItems, key = { "${it.entity.id}_${it.startAt}" }) { item ->

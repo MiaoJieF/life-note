@@ -134,6 +134,31 @@ class LedgerDaoTest : RoomTestBase() {
     }
 
     @Test
+    fun categories_sortFallbackCategoryAfterCustomOnes() = runTest {
+        val dao = db.ledgerDao()
+        val expense = TransactionKind.EXPENSE
+        val foodId = dao.upsertCategory(CategoryEntity(name = "餐饮", kind = expense, sortOrder = 0))
+        dao.upsertCategory(CategoryEntity(name = "其他", kind = expense, sortOrder = 9))
+        dao.upsertCategory(CategoryEntity(name = "恋爱", kind = expense, sortOrder = 999))
+        dao.upsertCategory(CategoryEntity(name = "早餐", kind = expense, parentId = foodId, sortOrder = 999))
+
+        assertEquals(
+            listOf("餐饮", "恋爱", "早餐", "其他"),
+            dao.observeCategories(expense).first().map { it.name },
+        )
+
+        val income = TransactionKind.INCOME
+        dao.upsertCategory(CategoryEntity(name = "工资", kind = income, sortOrder = 0))
+        dao.upsertCategory(CategoryEntity(name = "其他收入", kind = income, sortOrder = 2))
+        dao.upsertCategory(CategoryEntity(name = "兼职", kind = income, sortOrder = 999))
+
+        assertEquals(
+            listOf("工资", "兼职", "其他收入"),
+            dao.observeCategories(income).first().map { it.name },
+        )
+    }
+
+    @Test
     fun deleteCategory_migratesTransactionsAndChildren() = runTest {
         val dao = db.ledgerDao()
         val kind = TransactionKind.EXPENSE

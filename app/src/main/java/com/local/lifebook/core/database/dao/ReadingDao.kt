@@ -26,6 +26,9 @@ interface ReadingDao {
     @Query("SELECT * FROM book WHERE id = :id")
     suspend fun getBook(id: Long): BookEntity?
 
+    @Query("SELECT * FROM book ORDER BY id DESC")
+    suspend fun getAllBooks(): List<BookEntity>
+
     @Query("SELECT * FROM book WHERE id = :id")
     fun observeBook(id: Long): Flow<BookEntity?>
 

@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import com.local.lifebook.core.designsystem.component.SegmentedTabs
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +44,7 @@ import com.local.lifebook.feature.ledger.component.EmptyHint
 import com.local.lifebook.feature.ledger.component.LedgerDropdown
 import com.local.lifebook.feature.ledger.component.LedgerScreenHeader
 import com.local.lifebook.feature.ledger.component.categoryColorOf
+import com.local.lifebook.feature.ledger.component.normalizeCategoryColor
 import com.local.lifebook.core.designsystem.feedback.tapFeedback
 
 /** 分类页：支出/收入切换，一级分类下可挂二级分类。 */
@@ -81,19 +82,17 @@ fun LedgerCategoriesScreen(
         }
 
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
-                    selected = state.kind == TransactionKind.EXPENSE,
-                    onClick = { viewModel.setKind(TransactionKind.EXPENSE) },
-                    label = { Text("支出") },
+            SegmentedTabs(
+                    options = listOf("支出", "收入"),
+                    selectedIndex = if (state.kind == TransactionKind.EXPENSE) 0 else 1,
+                    onSelect = { index ->
+                        viewModel.setKind(
+                            if (index == 0) TransactionKind.EXPENSE else TransactionKind.INCOME,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    dense = true,
                 )
-                FilterChip(
-                    selected = state.kind == TransactionKind.INCOME,
-                    onClick = { viewModel.setKind(TransactionKind.INCOME) },
-                    label = { Text("收入") },
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
         }
 
         if (state.groups.isEmpty()) {
@@ -198,7 +197,7 @@ private fun CategoryEditDialog(
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var parentId by remember { mutableStateOf(initialParentId) }
-    var color by remember { mutableStateOf(initial?.color?.takeIf { it != 0 } ?: CategoryPalette.first()) }
+    var color by remember { mutableStateOf(initial?.color?.takeIf { it != 0 }?.let(::normalizeCategoryColor) ?: CategoryPalette.first()) }
 
     // 一级分类不允许再挂父级，避免出现循环层级
     val parentLocked = initial != null && initial.parentId == null

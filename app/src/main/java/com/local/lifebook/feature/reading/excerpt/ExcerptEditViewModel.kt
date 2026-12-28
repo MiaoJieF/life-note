@@ -3,6 +3,7 @@ package com.local.lifebook.feature.reading.excerpt
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.local.lifebook.core.database.entity.BookEntity
 import com.local.lifebook.core.database.entity.ExcerptEntity
 import com.local.lifebook.feature.reading.data.ReadingRepository
 import com.local.lifebook.feature.reading.domain.ExcerptTextSanitizer
@@ -27,16 +28,22 @@ data class ExcerptEditState(
     val tags: List<String> = emptyList(),
     val isFavorite: Boolean = false,
     val error: String? = null,
+    /** 已存在的来源，供内联选择 */
+    val books: List<BookEntity> = emptyList(),
+    val selectedBookId: Long? = null,
+    /** 使用「新来源」模式：保存时直接输入书名并新建（或复用同名来源） */
+    val newSourceMode: Boolean = false,
+    val newSourceTitle: String = "",
 )
 
-/** 摘录编辑：一段原文 + 一段我的笔记（1:1），原文必填。 */
+/** 摘录编辑：原文 + 我的笔记（1:1），原文必填；来源可内联选择或新建。 */
 @HiltViewModel
 class ExcerptEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ReadingRepository,
 ) : ViewModel() {
 
-    private val bookId: Long = checkNotNull(savedStateHandle["bookId"])
+    private val bookId: Long = savedStateHandle["bookId"] ?: 0L
     private val excerptId: Long = savedStateHandle["excerptId"] ?: 0L
 
     private val _state = MutableStateFlow(ExcerptEditState())
@@ -45,8 +52,20 @@ class ExcerptEditViewModel @Inject constructor(
     private var createdAt: Long = System.currentTimeMillis()
 
     init {
+        viewModelScope.launch {
+            repository.books.collect { books ->
+                _state.update { it.copy(books = books) }
+            }
+        }
         if (excerptId == 0L) {
-            _state.value = ExcerptEditState(loading = false, editing = false)
+            _state.update {
+                it.copy(
+                    loading = false,
+                    editing = false,
+                    selectedBookId = bookId.takeIf { id -> id > 0L },
+                    newSourceMode = bookId <= 0L,
+                )
+            }
         } else {
             viewModelScope.launch {
                 val excerpt = runCatching { repository.excerpt(excerptId) }.getOrNull()
@@ -55,16 +74,20 @@ class ExcerptEditViewModel @Inject constructor(
                     return@launch
                 }
                 createdAt = excerpt.createdAt
-                _state.value = ExcerptEditState(
-                    loading = false,
-                    editing = true,
-                    content = excerpt.content,
-                    note = excerpt.note,
-                    page = excerpt.page,
-                    chapter = excerpt.chapter,
-                    tags = ReadingTags.parse(excerpt.tags),
-                    isFavorite = excerpt.isFavorite,
-                )
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        editing = true,
+                        content = excerpt.content,
+                        note = excerpt.note,
+                        page = excerpt.page,
+                        chapter = excerpt.chapter,
+                        tags = ReadingTags.parse(excerpt.tags),
+                        isFavorite = excerpt.isFavorite,
+                        selectedBookId = excerpt.bookId,
+                        newSourceMode = false,
+                    )
+                }
             }
         }
     }
@@ -78,6 +101,16 @@ class ExcerptEditViewModel @Inject constructor(
     fun setChapter(value: String) = _state.update { it.copy(chapter = value) }
 
     fun setFavorite(value: Boolean) = _state.update { it.copy(isFavorite = value) }
+
+    fun selectBook(id: Long) = _state.update {
+        it.copy(selectedBookId = id, newSourceMode = false, error = null)
+    }
+
+    fun useNewSource() = _state.update {
+        it.copy(selectedBookId = null, newSourceMode = true, error = null)
+    }
+
+    fun setNewSourceTitle(value: String) = _state.update { it.copy(newSourceTitle = value) }
 
     fun addTag(raw: String) {
         val tag = raw.trim()
@@ -110,10 +143,11 @@ class ExcerptEditViewModel @Inject constructor(
         _state.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             runCatching {
+                val resolvedBookId = resolveBookId(current)
                 repository.saveExcerpt(
                     ExcerptEntity(
                         id = if (current.editing) excerptId else 0L,
-                        bookId = bookId,
+                        bookId = resolvedBookId,
                         content = content,
                         note = current.note.trim(),
                         page = current.page.trim(),
@@ -130,5 +164,28 @@ class ExcerptEditViewModel @Inject constructor(
                 _state.update { it.copy(saving = false, error = "保存失败，请重试") }
             }
         }
+    }
+
+    /** 解析保存时的来源：已选来源优先，其次按输入书名查找/新建，空书名归入「未分类」。 */
+    private suspend fun resolveBookId(current: ExcerptEditState): Long {
+        val selected = current.selectedBookId
+        if (!current.newSourceMode && selected != null) return selected
+
+        val title = current.newSourceTitle.trim().ifEmpty { DEFAULT_SOURCE_TITLE }
+        val existing = current.books.firstOrNull {
+            it.title.trim().equals(title, ignoreCase = true)
+        }
+        if (existing != null) return existing.id
+
+        // 以数据库最新列表兜底，避免并发/刚创建时 StateFlow 尚未刷新导致重复建同名来源
+        val latest = repository.booksSnapshotList()
+        val existingLatest = latest.firstOrNull {
+            it.title.trim().equals(title, ignoreCase = true)
+        }
+        return existingLatest?.id ?: repository.saveBook(BookEntity(title = title))
+    }
+
+    private companion object {
+        const val DEFAULT_SOURCE_TITLE = "未分类"
     }
 }

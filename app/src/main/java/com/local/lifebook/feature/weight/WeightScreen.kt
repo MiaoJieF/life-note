@@ -16,20 +16,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,6 +64,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.database.entity.WeightRecordEntity
+import com.local.lifebook.core.designsystem.component.LifeCircleIconButton
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.SwipeToDelete
+import com.local.lifebook.core.designsystem.component.TonalChip
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.time.shortText
 import com.local.lifebook.feature.weight.domain.DailyWeight
@@ -100,11 +100,6 @@ fun WeightScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        floatingActionButton = {
-            FloatingActionButton(onClick = { adding = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "记录体重")
-            }
-        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -113,11 +108,13 @@ fun WeightScreen(
         ) {
             WeightHeader(
                 onBack = onBack,
+                onAdd = { adding = true },
                 onOpenSettings = { showSettings = true },
             )
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                // 记录入口移入头部后列表不再被 FAB 遮挡，底部保留常规留白即可
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!state.loading) {
@@ -210,31 +207,22 @@ fun WeightScreen(
     }
 }
 
-/** 二级页统一头部：返回箭头 + 标题 + 设置入口，整体高 48dp。 */
+/** 二级页统一头部：返回箭头 + 标题 + 设置与记录入口。 */
 @Composable
 private fun WeightHeader(
     onBack: () -> Unit,
+    onAdd: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-        }
-        Text(
-            text = "体重记录",
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+    SecondaryTopBar(title = "体重记录", onBack = onBack) {
+        LifeCircleIconButton(
+            icon = Icons.Filled.Tune,
+            contentDescription = "体重设置",
+            onClick = onOpenSettings,
         )
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Filled.Tune, contentDescription = "体重设置")
+        // 记录入口放在头部右侧，不再用 FAB 压住列表最后一条记录
+        FilledIconButton(onClick = onAdd) {
+            Icon(Icons.Filled.Add, contentDescription = "记录体重")
         }
     }
 }
@@ -338,6 +326,7 @@ private fun WeightSummaryCard(
                         .height(8.dp),
                     trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                     strokeCap = StrokeCap.Round,
+                    drawStopIndicator = {},
                 )
                 Text(
                     text = "目标进度 ${(progress * 100).roundToInt()}%",
@@ -442,10 +431,10 @@ private fun WeightTrendCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 TrendRange.entries.forEach { item ->
-                    FilterChip(
+                    TonalChip(
+                        label = item.label,
                         selected = range == item,
                         onClick = { range = item },
-                        label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
                     )
                 }
             }
@@ -769,46 +758,44 @@ private fun WeightRecordCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    GlassCard(
+    SwipeToDelete(
+        onDelete = onDelete,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        onClick = onEdit,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            onClick = onEdit,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = recordDateText(record.recordedAt),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (record.note.isNotBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = record.note,
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        text = recordDateText(record.recordedAt),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
+                    if (record.note.isNotBlank()) {
+                        Text(
+                            text = record.note,
+                            modifier = Modifier.padding(top = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-            Text(
-                text = WeightCalculator.formatWithUnit(record.weightGram, unit),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Filled.DeleteOutline,
-                    contentDescription = "删除记录",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                Text(
+                    text = WeightCalculator.formatWithUnit(record.weightGram, unit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -1038,10 +1025,10 @@ private fun WeightSettingsDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WeightUnit.entries.forEach { item ->
-                        FilterChip(
+                        TonalChip(
+                            label = item.label,
                             selected = item == unit,
                             onClick = { switchUnit(item) },
-                            label = { Text(item.label) },
                         )
                     }
                 }

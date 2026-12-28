@@ -14,19 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,19 +36,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.database.entity.DiaryEntity
-import com.local.lifebook.core.designsystem.component.MonthCalendar
+import com.local.lifebook.core.designsystem.component.CollapsibleMonthCalendar
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.SwipeToDelete
 import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.time.dayTitleText
-import com.local.lifebook.core.time.titleText
 import com.local.lifebook.feature.diary.component.DiaryThumbSize
 import com.local.lifebook.feature.diary.component.LocalImageThumb
 import com.local.lifebook.feature.diary.domain.DiaryExporter
@@ -71,6 +73,8 @@ fun DiaryScreen(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<DiaryEntity?>(null) }
+    // 默认收成一行周条，点箭头再展开整月
+    var calendarExpanded by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/markdown"),
@@ -101,30 +105,18 @@ fun DiaryScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-                Text(
-                    text = "日记",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                TextButton(
-                    onClick = {
-                        if (state.monthEntries.isEmpty()) {
-                            scope.launch { snackbar.showSnackbar("本月还没有日记") }
-                        } else {
-                            exportLauncher.launch(DiaryExporter.fileName(state.month))
-                        }
-                    },
-                ) { Text("导出本月") }
-            }
+            SecondaryTopBar(
+                title = "日记",
+                onBack = onBack,
+                actionText = "导出本月",
+                onAction = {
+                    if (state.monthEntries.isEmpty()) {
+                        scope.launch { snackbar.showSnackbar("本月还没有日记") }
+                    } else {
+                        exportLauncher.launch(DiaryExporter.fileName(state.month))
+                    }
+                },
+            )
 
             if (state.loading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -144,31 +136,27 @@ fun DiaryScreen(
                     }
                 },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                ),
             )
 
             if (state.query.isBlank()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = viewModel::previousMonth) { Text("‹") }
-                    Text(
-                        text = state.month.titleText(),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    TextButton(onClick = viewModel::goToday) { Text("今天") }
-                    TextButton(onClick = viewModel::nextMonth) { Text("›") }
-                }
-
-                MonthCalendar(
+                CollapsibleMonthCalendar(
                     month = state.month,
                     selectedDate = state.selectedDate,
                     markedDates = state.markedDates,
+                    expanded = calendarExpanded,
+                    onExpandedChange = { calendarExpanded = it },
                     onSelectDate = viewModel::selectDate,
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    onPreviousMonth = viewModel::previousMonth,
+                    onNextMonth = viewModel::nextMonth,
+                    onToday = viewModel::goToday,
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -184,7 +172,7 @@ fun DiaryScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(state.searchResults, key = { it.id }) { diary ->
@@ -207,7 +195,7 @@ fun DiaryScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(state.dayEntries, key = { it.id }) { diary ->
@@ -289,13 +277,17 @@ private fun DiaryCard(
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    GlassCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
+    SwipeToDelete(
+        onDelete = onDelete,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        GlassCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
             diary.imagePaths.firstOrNull()?.let { path ->
                 LocalImageThumb(
                     path = path,
@@ -342,13 +334,7 @@ private fun DiaryCard(
                     )
                 }
             }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = "删除日记",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
+}
 }

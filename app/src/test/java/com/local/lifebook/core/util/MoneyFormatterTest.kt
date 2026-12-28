@@ -18,6 +18,13 @@ class MoneyFormatterTest {
     }
 
     @Test
+    fun formatShort_dropsTrailingZeroDecimals() {
+        assertEquals("¥9,493", MoneyFormatter.formatShort(949_300L))
+        assertEquals("¥9,493.50", MoneyFormatter.formatShort(949_350L))
+        assertEquals("-¥12", MoneyFormatter.formatShort(-1_200L))
+    }
+
+    @Test
     fun plain_trimsTrailingZeros() {
         assertEquals("123", MoneyFormatter.plain(12_300L))
         assertEquals("123.45", MoneyFormatter.plain(12_345L))

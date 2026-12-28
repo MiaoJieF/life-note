@@ -183,6 +183,70 @@ class HomeAggregationTest {
     }
 
     @Test
+    fun ledgerSummary_alsoSumsCurrentMonthAndSkipsOtherMonths() {
+        val transactions = listOf(
+            transaction(TransactionKind.EXPENSE, 1200, at(today, 9)),
+            transaction(TransactionKind.INCOME, 5000, at(today, 10)),
+            transaction(TransactionKind.EXPENSE, 800, at(today.minusDays(9), 9)),
+            transaction(TransactionKind.EXPENSE, 999, at(today.minusDays(10), 9)), // 5 月 31 日
+        )
+
+        val summary = HomeAggregator.ledgerSummary(transactions, today)
+
+        assertEquals(2000L, summary.monthExpense)
+        assertEquals(5000L, summary.monthIncome)
+        assertEquals(3000L, summary.monthBalance)
+        assertTrue(summary.hasMonthRecord)
+    }
+
+    @Test
+    fun todayTodoCounts_countsDoneTodayAndRemaining() {
+        val now = at(today, 12)
+        val todos = listOf(
+            todo(1, "今天已完成", dueAt = at(today, 9), completedAt = now),
+            todo(2, "今天未完成", dueAt = at(today, 18)),
+            todo(3, "已逾期", dueAt = at(today.minusDays(1), 9)),
+            todo(4, "昨天已完成", dueAt = at(today, 8), completedAt = at(today.minusDays(1), 20)),
+            todo(5, "明天到期", dueAt = at(today.plusDays(1), 9)),
+            todo(6, "子任务", dueAt = at(today, 9), parentId = 1),
+        )
+
+        val counts = HomeAggregator.todayTodoCounts(todos, today)
+
+        assertEquals(1, counts.done)
+        assertEquals(3, counts.total)
+        assertEquals(2, counts.remaining)
+    }
+
+    @Test
+    fun recentExcerpt_picksNewestAcrossAnyBookStatus() {
+        val books = listOf(
+            BookEntity(id = 1L, title = "想读的书", status = BookStatus.WANT_TO_READ),
+            BookEntity(id = 2L, title = "在读的书", status = BookStatus.READING),
+        )
+        val excerpts = listOf(
+            ExcerptEntity(id = 1L, bookId = 2L, content = "旧", createdAt = 100L, updatedAt = 100L),
+            ExcerptEntity(id = 2L, bookId = 1L, content = "新", createdAt = 300L, updatedAt = 300L),
+        )
+
+        val recent = HomeAggregator.recentExcerpt(books, excerpts)!!
+
+        assertEquals("新", recent.excerpt.content)
+        assertEquals("想读的书", recent.bookTitle)
+    }
+
+    @Test
+    fun recentExcerpt_nullWhenNoExcerptAndFallsBackToUncategorized() {
+        assertNull(HomeAggregator.recentExcerpt(emptyList(), emptyList()))
+
+        val recent = HomeAggregator.recentExcerpt(
+            emptyList(),
+            listOf(ExcerptEntity(id = 1L, bookId = 99L, content = "一句", createdAt = 1L, updatedAt = 1L)),
+        )!!
+        assertEquals("未分类", recent.bookTitle)
+    }
+
+    @Test
     fun focusSummary_countsOnlyCompletedFocusSessions() {
         val sessions = listOf(
             FocusSessionEntity(

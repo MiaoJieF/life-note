@@ -1,12 +1,14 @@
 package com.local.lifebook.feature.anniversary.reminder
 
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.local.lifebook.core.database.entity.AnniversaryEntity
 import com.local.lifebook.core.model.AnniversaryDirection
 import com.local.lifebook.core.model.RepeatType
+import com.local.lifebook.core.reminder.ReminderAlarmDispatcher
+import com.local.lifebook.core.reminder.ReminderKind
+import com.local.lifebook.core.reminder.ReminderTicketStore
 import com.local.lifebook.feature.anniversary.domain.AnniversaryReminderPlanner
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -14,12 +16,13 @@ import javax.inject.Singleton
 
 /**
  * 纪念日提醒调度：为每个纪念日安排最近一次提醒。
- * 使用 setAndAllowWhileIdle（非精确闹钟），无需申请精确闹钟权限；
- * 提醒触发后由广播接收器重新安排下一次，形成自滚动。
+ * 与待办/日程一致走 [ReminderAlarmDispatcher]（精确闹钟），并写入提醒票据。
  */
 @Singleton
 class AnniversaryReminderScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val dispatcher: ReminderAlarmDispatcher,
+    private val ticketStore: ReminderTicketStore,
 ) {
 
     fun scheduleAll(anniversaries: List<AnniversaryEntity>) {
@@ -32,15 +35,14 @@ class AnniversaryReminderScheduler @Inject constructor(
             cancel(entity.id)
             return
         }
-        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val pendingIntent = pendingIntentOf(entity, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+        dispatcher.schedule(triggerAt, pendingIntent, entity.id.toInt())
+        ticketStore.record(ReminderKind.ANNIVERSARY, entity.id, entity.title, triggerAt)
     }
 
     fun cancel(id: Long) {
-        val pendingIntent = pendingIntentOfEntityId(id, PendingIntent.FLAG_NO_CREATE) ?: return
-        context.getSystemService(AlarmManager::class.java)?.cancel(pendingIntent)
-        pendingIntent.cancel()
+        pendingIntentOfEntityId(id, PendingIntent.FLAG_NO_CREATE)?.let(dispatcher::cancel)
+        ticketStore.remove(ReminderKind.ANNIVERSARY, id)
     }
 
     private fun pendingIntentOf(entity: AnniversaryEntity, flags: Int): PendingIntent? =

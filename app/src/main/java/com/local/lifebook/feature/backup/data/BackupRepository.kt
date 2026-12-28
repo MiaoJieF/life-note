@@ -7,6 +7,7 @@ import androidx.room.withTransaction
 import com.local.lifebook.core.database.LifeBookDatabase
 import com.local.lifebook.core.database.dao.BackupDao
 import com.local.lifebook.core.reminder.ReminderCoordinator
+import com.local.lifebook.core.settings.AppSettings
 import com.local.lifebook.core.settings.SettingsRepository
 import com.local.lifebook.feature.backup.domain.BackupAsset
 import com.local.lifebook.feature.backup.domain.BackupCodec
@@ -55,7 +56,15 @@ class BackupRepository @Inject constructor(
             clearAll()
             insertAll(payload)
         }
-        payload.settings?.let { settingsRepository.restore(it) }
+        payload.settings?.let { settings ->
+            // v3 之前的备份仍保存旧主题色序号，恢复时回到默认「墨白」
+            val restored = if (payload.version >= 3) {
+                settings
+            } else {
+                settings.copy(themePreset = AppSettings.DEFAULT_THEME_PRESET)
+            }
+            settingsRepository.restore(restored)
+        }
         restoreAssets(payload.assets)
         runCatching { reminderCoordinator.rescheduleAll() }
         runCatching { AnniversaryWidget().updateAll(context) }

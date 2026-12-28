@@ -51,10 +51,17 @@ object WeightCalculator {
     fun formatWithUnit(weightGram: Int, unit: WeightUnit): String =
         "${format(weightGram, unit)} ${unit.label}"
 
-    /** 变化量带正负号，便于直接展示「较上次」 */
+    /**
+     * 变化量带正负号，便于直接展示「较上次」。
+     * 先按展示精度四舍五入：差值为 0 或不足半个最小显示单位时返回「持平」，
+     * 避免出现「-0.0 kg」「+0.0 kg」这类自相矛盾的文案。
+     */
     fun formatDelta(deltaGram: Int, unit: WeightUnit): String {
-        val sign = if (deltaGram > 0) "+" else ""
-        return "$sign${format(deltaGram, unit)} ${unit.label}"
+        val display = toDisplay(deltaGram, unit)
+        val rounded = String.format(Locale.US, "%.1f", display)
+        if (rounded == "0.0" || rounded == "-0.0") return "持平"
+        val sign = if (display > 0) "+" else ""
+        return "$sign$rounded ${unit.label}"
     }
 
     /** BMI = 体重(kg) / 身高(m)^2；没有身高时返回 null */

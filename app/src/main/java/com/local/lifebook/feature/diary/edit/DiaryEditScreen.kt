@@ -16,14 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.local.lifebook.core.designsystem.component.FormOptionGroup
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.TonalChip
 import com.local.lifebook.feature.diary.component.LocalImageThumb
 import com.local.lifebook.feature.diary.domain.DiaryMood
 import com.local.lifebook.feature.diary.domain.DiaryWeather
@@ -78,31 +79,18 @@ fun DiaryEditScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Text(
-                text = if (state.isEditing) "编辑日记" else "写日记",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            TextButton(
-                onClick = viewModel::save,
-                enabled = !state.saving && !state.importing,
-            ) {
-                if (state.saving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("保存")
-                }
-            }
-        }
+        SecondaryTopBar(
+            title = if (state.isEditing) "编辑日记" else "写日记",
+            onBack = onBack,
+            actionText = "保存",
+            onAction = viewModel::save,
+            actionEnabled = !state.saving && !state.importing,
+            actionContent = if (state.saving) {
+                { CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) }
+            } else {
+                null
+            },
+        )
 
         Column(
             modifier = Modifier
@@ -127,30 +115,26 @@ fun DiaryEditScreen(
             )
 
             FormSection("心情") {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                FormOptionGroup {
                     DiaryMood.options.forEach { (value, emoji) ->
-                        FilterChip(
+                        TonalChip(
+                            label = "$emoji ${DiaryMood.label(value)}",
                             selected = state.mood == value,
                             onClick = { viewModel.toggleMood(value) },
-                            label = { Text("$emoji ${DiaryMood.label(value)}") },
+                            grouped = true,
                         )
                     }
                 }
             }
 
             FormSection("天气") {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                FormOptionGroup {
                     DiaryWeather.options.forEach { (value, label) ->
-                        FilterChip(
+                        TonalChip(
+                            label = label,
                             selected = state.weather == value,
                             onClick = { viewModel.toggleWeather(value) },
-                            label = { Text(label) },
+                            grouped = true,
                         )
                     }
                 }

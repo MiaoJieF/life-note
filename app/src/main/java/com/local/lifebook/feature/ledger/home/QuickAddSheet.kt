@@ -34,7 +34,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.local.lifebook.core.designsystem.component.SegmentedTabs
+import com.local.lifebook.core.designsystem.component.TonalChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -101,6 +102,10 @@ fun QuickAddSheet(
     var expression by rememberSaveable { mutableStateOf("") }
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var accountId by rememberSaveable { mutableStateOf(accounts.firstOrNull()?.id) }
+    // 首次进入时账户可能仍在异步加载，加载完成后自动选中默认账户
+    LaunchedEffect(accounts) {
+        if (accountId == null) accountId = accounts.firstOrNull()?.id
+    }
     var note by rememberSaveable { mutableStateOf("") }
     var dateIso by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
@@ -160,20 +165,14 @@ fun QuickAddSheet(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                FilterChip(
-                    selected = kind == TransactionKind.EXPENSE,
-                    onClick = {
-                        kind = TransactionKind.EXPENSE
+                SegmentedTabs(
+                    options = listOf("支出", "收入"),
+                    selectedIndex = if (kind == TransactionKind.EXPENSE) 0 else 1,
+                    onSelect = { index ->
+                        kind = if (index == 0) TransactionKind.EXPENSE else TransactionKind.INCOME
                     },
-                    label = { Text("支出") },
-                )
-                Spacer(Modifier.width(8.dp))
-                FilterChip(
-                    selected = kind == TransactionKind.INCOME,
-                    onClick = {
-                        kind = TransactionKind.INCOME
-                    },
-                    label = { Text("收入") },
+                    modifier = Modifier.width(148.dp),
+                    dense = true,
                 )
             }
 
@@ -220,12 +219,12 @@ fun QuickAddSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     items(children, key = { it.id }) { child ->
-                        FilterChip(
+                        TonalChip(
+                            label = child.name,
                             selected = child.id == categoryId,
                             onClick = {
                                 categoryId = child.id
                             },
-                            label = { Text(child.name) },
                         )
                     }
                 }
@@ -284,6 +283,9 @@ fun QuickAddSheet(
         DatePickerDialog(
             modifier = Modifier.tapFeedback(),
             onDismissRequest = { showDatePicker = false },
+            colors = androidx.compose.material3.DatePickerDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
             confirmButton = {
                 TextButton(onClick = {
                     pickerState.selectedDateMillis?.let { millis ->

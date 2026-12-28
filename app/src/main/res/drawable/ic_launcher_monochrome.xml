@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ 主题图标：翻开书页的剪影 -->
+<!-- Android 13+ 主题图标：折角日签剪影，内部线条与圆点镂空 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -8,8 +8,6 @@
 
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M52,36C45,31.5 37,30 26,32L26,71C37,69 45,70.5 52,75Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M56,36C63,31.5 71,30 82,32L82,71C71,69 63,70.5 56,75Z" />
+        android:fillType="evenOdd"
+        android:pathData="M39.87,28.48 H60.96 L77.84,45.35 V70.45 a9.70,9.70 0 0 1 -9.70,9.70 H39.87 a9.70,9.70 0 0 1 -9.70,-9.70 V38.18 a9.70,9.70 0 0 1 9.70,-9.70 Z M37.97,47.67 H62.44 a1.58,1.58 0 0 1 0,3.16 H37.97 a1.58,1.58 0 0 1 0,-3.16 Z M37.97,55.69 H55.27 a1.58,1.58 0 0 1 0,3.16 H37.97 a1.58,1.58 0 0 1 0,-3.16 Z M37.97,63.71 H59.90 a1.58,1.58 0 0 1 0,3.16 H37.97 a1.58,1.58 0 0 1 0,-3.16 Z M40.50,71.09 a2.32,2.32 0 1,0 0,4.64 a2.32,2.32 0 1,0 0,-4.64 Z" />
 </vector>

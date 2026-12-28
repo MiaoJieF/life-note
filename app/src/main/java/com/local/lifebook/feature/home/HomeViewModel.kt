@@ -4,18 +4,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.local.lifebook.core.database.entity.AnniversaryEntity
 import com.local.lifebook.core.database.entity.TodoEntity
+import com.local.lifebook.core.reminder.MissedReminderNotice
+import com.local.lifebook.core.reminder.ReminderTicket
 import com.local.lifebook.core.time.LunarCalendar
 import com.local.lifebook.core.time.endExclusiveMillis
 import com.local.lifebook.core.time.startOfDayMillis
+import com.local.lifebook.core.settings.SettingsRepository
 import com.local.lifebook.feature.anniversary.data.AnniversaryRepository
+import com.local.lifebook.feature.home.domain.HomeLayout
+import com.local.lifebook.feature.home.domain.HomeModule
 import com.local.lifebook.feature.focus.data.FocusRepository
 import com.local.lifebook.feature.habit.data.HabitRepository
 import com.local.lifebook.feature.home.domain.HomeAggregator
+import com.local.lifebook.feature.home.domain.HomeExcerptSummary
 import com.local.lifebook.feature.home.domain.HomeFocusSummary
 import com.local.lifebook.feature.home.domain.HomeGreeting
 import com.local.lifebook.feature.home.domain.HomeHabitItem
 import com.local.lifebook.feature.home.domain.HomeLedgerSummary
-import com.local.lifebook.feature.home.domain.HomeReadingSummary
 import com.local.lifebook.feature.home.domain.HomeSnapshot
 import com.local.lifebook.feature.home.domain.HomeTodoItem
 import com.local.lifebook.feature.ledger.data.LedgerRepository
@@ -41,6 +46,8 @@ data class HomeUiState(
     val lunarText: String? = null,
     val greeting: String = "",
     val snapshot: HomeSnapshot = HomeSnapshot(),
+    val layout: HomeLayout = HomeLayout(),
+    val missed: List<ReminderTicket> = emptyList(),
 )
 
 /**
@@ -57,12 +64,15 @@ class HomeViewModel @Inject constructor(
     private val focusRepository: FocusRepository,
     private val readingRepository: ReadingRepository,
     private val todoReminderScheduler: TodoReminderScheduler,
+    private val settingsRepository: SettingsRepository,
+    private val missedReminderNotice: MissedReminderNotice,
 ) : ViewModel() {
 
     private val today = LocalDate.now()
     private val startOfToday = today.startOfDayMillis()
     private val endOfToday = today.endExclusiveMillis()
-    private val weekStart = today.minusDays(6).startOfDayMillis()
+    private val monthStart = today.withDayOfMonth(1).startOfDayMillis()
+    private val monthEnd = today.withDayOfMonth(1).plusMonths(1).startOfDayMillis()
 
     private val habits = habitRepository.activeHabits
 
@@ -76,32 +86,79 @@ class HomeViewModel @Inject constructor(
         HomeAggregator.todayHabits(list, records, today)
     }
 
-    private val ledgerSummary = ledgerRepository.allTransactions(weekStart, endOfToday)
+    /** 取当前自然月全部流水，用于本月结余；近 7 天序列仍由聚合器按日归组 */
+    private val ledgerSummary = ledgerRepository.allTransactions(monthStart, monthEnd)
         .map { HomeAggregator.ledgerSummary(it, today) }
 
     private val focusSummary = focusRepository.sessions(startOfToday, endOfToday)
         .map { HomeAggregator.focusSummary(it) }
 
-    private val readingSummary = combine(
+    private val recentExcerpt = combine(
         readingRepository.books,
         readingRepository.allExcerpts,
     ) { books, excerpts ->
-        HomeAggregator.readingSummary(books, excerpts)
+        HomeAggregator.recentExcerpt(books, excerpts)
     }
 
-    val state: StateFlow<HomeUiState> = combine(
+    private val layoutFlow = settingsRepository.settings.map { settings ->
+        HomeLayout.from(settings.homeModuleOrder, settings.homeHiddenModules)
+    }
+
+    private val coreState = combine(
         todoRepository.allTodos,
         habitItems,
         anniversaryRepository.anniversaries,
         ledgerSummary,
-        combine(focusSummary, readingSummary) { focus, reading -> focus to reading },
+        combine(focusSummary, recentExcerpt) { focus, excerpt -> focus to excerpt },
     ) { todos, habits, anniversaries, ledger, extra ->
         buildState(todos, habits, anniversaries, ledger, extra.first, extra.second)
+    }
+
+    private val layoutAndMissed = combine(
+        layoutFlow,
+        missedReminderNotice.missed,
+    ) { layout, missed -> layout to missed }
+
+    val state: StateFlow<HomeUiState> = combine(coreState, layoutAndMissed) { core, extra ->
+        core.copy(layout = extra.first, missed = extra.second)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = HomeUiState(today = today, lunarText = LunarCalendar.solarToLunar(today)?.text),
+        initialValue = HomeUiState(
+            today = today,
+            lunarText = LunarCalendar.solarToLunar(today)?.text,
+            missed = missedReminderNotice.missed.value,
+        ),
     )
+
+    fun dismissMissedReminders() {
+        missedReminderNotice.dismiss()
+    }
+
+    /** 调整模块顺序；offset 为负向上移、为正向下移 */
+    fun moveHomeModule(module: HomeModule, offset: Int) {
+        val order = state.value.layout.order.toMutableList()
+        val index = order.indexOf(module)
+        val target = index + offset
+        if (index < 0 || target !in order.indices) return
+        order.removeAt(index)
+        order.add(target, module)
+        viewModelScope.launch {
+            settingsRepository.setHomeModuleOrder(order.map { it.id })
+        }
+    }
+
+    fun setHomeModuleVisible(module: HomeModule, visible: Boolean) {
+        val hidden = state.value.layout.hidden.toMutableSet()
+        if (visible) hidden.remove(module) else hidden.add(module)
+        viewModelScope.launch {
+            settingsRepository.setHomeHiddenModules(hidden.map { it.id })
+        }
+    }
+
+    fun resetHomeLayout() {
+        viewModelScope.launch { settingsRepository.resetHomeLayout() }
+    }
 
     fun toggleTodo(item: HomeTodoItem) {
         viewModelScope.launch {
@@ -137,15 +194,18 @@ class HomeViewModel @Inject constructor(
         anniversaries: List<AnniversaryEntity>,
         ledger: HomeLedgerSummary,
         focus: HomeFocusSummary,
-        reading: HomeReadingSummary?,
+        recentExcerpt: HomeExcerptSummary?,
     ): HomeUiState {
+        val todoCounts = HomeAggregator.todayTodoCounts(todos, today)
         val snapshot = HomeSnapshot(
             todos = HomeAggregator.todayTodos(todos, today, System.currentTimeMillis()),
             habits = habits,
             anniversary = HomeAggregator.nearestAnniversary(anniversaries, today),
             ledger = ledger,
             focus = focus,
-            reading = reading,
+            todoDone = todoCounts.done,
+            todoTotal = todoCounts.total,
+            recentExcerpt = recentExcerpt,
         )
         return HomeUiState(
             loading = false,

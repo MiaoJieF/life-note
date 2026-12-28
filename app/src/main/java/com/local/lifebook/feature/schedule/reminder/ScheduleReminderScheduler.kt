@@ -1,20 +1,23 @@
 package com.local.lifebook.feature.schedule.reminder
 
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import com.local.lifebook.core.database.entity.ScheduleEntity
+import com.local.lifebook.core.reminder.ReminderAlarmDispatcher
+import com.local.lifebook.core.reminder.ReminderKind
+import com.local.lifebook.core.reminder.ReminderTicketStore
 import com.local.lifebook.feature.schedule.domain.ScheduleReminderPlanner
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 日程提醒调度，规则与待办一致：优先精确闹钟，未授权时降级。 */
+/** 日程提醒调度，统一走 [ReminderAlarmDispatcher] 并写入提醒票据。 */
 @Singleton
 class ScheduleReminderScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val dispatcher: ReminderAlarmDispatcher,
+    private val ticketStore: ReminderTicketStore,
 ) {
 
     fun scheduleAll(schedules: List<ScheduleEntity>) {
@@ -23,8 +26,7 @@ class ScheduleReminderScheduler @Inject constructor(
 
     fun schedule(schedule: ScheduleEntity, afterMillis: Long = System.currentTimeMillis()) {
         val triggerAt = ScheduleReminderPlanner.nextTriggerMillis(schedule, afterMillis)
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
-        if (triggerAt == null || alarmManager == null) {
+        if (triggerAt == null) {
             cancel(schedule.id)
             return
         }
@@ -33,27 +35,13 @@ class ScheduleReminderScheduler @Inject constructor(
             triggerAt,
             PendingIntent.FLAG_UPDATE_CURRENT,
         ) ?: return
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            alarmManager.canScheduleExactAlarms()
-        if (canExact) {
-            runCatching {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAt,
-                    pendingIntent,
-                )
-            }.onFailure {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-            }
-        } else {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-        }
+        dispatcher.schedule(triggerAt, pendingIntent, schedule.id.toInt())
+        ticketStore.record(ReminderKind.SCHEDULE, schedule.id, schedule.title, triggerAt)
     }
 
     fun cancel(id: Long) {
-        val pendingIntent = pendingIntentOf(id, 0L, PendingIntent.FLAG_NO_CREATE) ?: return
-        context.getSystemService(AlarmManager::class.java)?.cancel(pendingIntent)
-        pendingIntent.cancel()
+        pendingIntentOf(id, 0L, PendingIntent.FLAG_NO_CREATE)?.let(dispatcher::cancel)
+        ticketStore.remove(ReminderKind.SCHEDULE, id)
     }
 
     internal fun intentOf(id: Long, triggerAt: Long): Intent =

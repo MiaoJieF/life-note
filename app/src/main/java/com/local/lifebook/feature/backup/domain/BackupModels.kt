@@ -61,6 +61,7 @@ data class BackupPayload(
     /**
      * 旧版本备份文件没有该字段，缺省为空列表，恢复时按空处理。
      * v1 中体重按 0.1kg 记录，该格式仅存在于同日测试版；v2 起按克记录。
+     * v3 起主题预设改为墨白等全新方案，旧版备份的主题序号在恢复时回到默认「墨白」。
      */
     val weightRecords: List<WeightRecordEntity> = emptyList(),
     val settings: AppSettings? = null,
@@ -84,7 +85,7 @@ data class BackupSummary(
 object BackupCodec {
 
     const val FORMAT = "lifebook-backup"
-    const val VERSION = 2
+    const val VERSION = 3
 
     private val json = Json {
         prettyPrint = true

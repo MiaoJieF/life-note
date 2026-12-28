@@ -31,7 +31,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +58,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.model.AnniversaryDirection
+import com.local.lifebook.core.designsystem.component.FormOptionGroup
+import com.local.lifebook.core.designsystem.component.SecondaryTopBar
+import com.local.lifebook.core.designsystem.component.TonalChip
+import com.local.lifebook.core.designsystem.icon.LifeBookIcons
 import com.local.lifebook.core.model.RepeatType
 import com.local.lifebook.core.time.LunarCalendar
 import com.local.lifebook.core.time.dayNameOf
@@ -93,28 +96,18 @@ fun AnniversaryEditScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Text(
-                text = if (state.isEditing) "编辑纪念日" else "新建纪念日",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            TextButton(onClick = viewModel::save, enabled = !state.saving) {
-                if (state.saving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("保存")
-                }
-            }
-        }
+        SecondaryTopBar(
+            title = if (state.isEditing) "编辑纪念日" else "新建纪念日",
+            onBack = onBack,
+            actionText = "保存",
+            onAction = viewModel::save,
+            actionEnabled = !state.saving,
+            actionContent = if (state.saving) {
+                { CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) }
+            } else {
+                null
+            },
+        )
 
         Column(
             modifier = Modifier
@@ -133,32 +126,31 @@ fun AnniversaryEditScreen(
             )
 
             FormSection(title = "类型") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormOptionGroup {
                     AnniversaryDirection.entries.forEach { direction ->
-                        FilterChip(
+                        TonalChip(
+                            label = when (direction) {
+                                AnniversaryDirection.COUNTDOWN -> "倒数"
+                                AnniversaryDirection.COUNT_UP -> "正数"
+                            },
                             selected = state.direction == direction,
                             onClick = { viewModel.update { it.copy(direction = direction) } },
-                            label = {
-                                Text(
-                                    when (direction) {
-                                        AnniversaryDirection.COUNTDOWN -> "倒数"
-                                        AnniversaryDirection.COUNT_UP -> "正数"
-                                    },
-                                )
-                            },
+                            grouped = true,
                         )
                     }
                 }
             }
 
             FormSection(title = "日期") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
+                FormOptionGroup {
+                    TonalChip(
+                        label = "公历",
                         selected = !state.isLunar,
                         onClick = { viewModel.update { it.copy(isLunar = false, isLeapMonth = false) } },
-                        label = { Text("公历") },
+                        grouped = true,
                     )
-                    FilterChip(
+                    TonalChip(
+                        label = "农历",
                         selected = state.isLunar,
                         onClick = {
                             viewModel.update {
@@ -174,7 +166,7 @@ fun AnniversaryEditScreen(
                                 )
                             }
                         },
-                        label = { Text("农历") },
+                        grouped = true,
                     )
                 }
 
@@ -279,15 +271,13 @@ fun AnniversaryEditScreen(
                         RepeatType.YEARLY to "每年",
                     )
                 }
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                FormOptionGroup {
                     repeatOptions.forEach { (type, label) ->
-                        FilterChip(
+                        TonalChip(
+                            label = label,
                             selected = state.repeatType == type,
                             onClick = { viewModel.update { it.copy(repeatType = type) } },
-                            label = { Text(label) },
+                            grouped = true,
                         )
                     }
                 }
@@ -301,13 +291,11 @@ fun AnniversaryEditScreen(
             }
 
             FormSection(title = "提醒") {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                FormOptionGroup {
                     listOf(0, 1, 3, 7).forEach { offset ->
                         val selected = offset in state.remindDays
-                        FilterChip(
+                        TonalChip(
+                            label = if (offset == 0) "当天" else "提前${offset}天",
                             selected = selected,
                             onClick = {
                                 viewModel.update {
@@ -322,7 +310,7 @@ fun AnniversaryEditScreen(
                                     )
                                 }
                             },
-                            label = { Text(if (offset == 0) "当天" else "提前${offset}天") },
+                            grouped = true,
                         )
                     }
                 }
@@ -372,8 +360,8 @@ fun AnniversaryEditScreen(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    anniversaryIcons.forEach { icon ->
-                        val selected = state.icon == icon
+                    LifeBookIcons.anniversaryChoices.forEach { choice ->
+                        val selected = choice.matches(state.icon)
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
@@ -386,11 +374,20 @@ fun AnniversaryEditScreen(
                                     },
                                 )
                                 .clickable {
-                                    viewModel.update { it.copy(icon = if (selected) "" else icon) }
+                                    viewModel.update { it.copy(icon = if (selected) "" else choice.key) }
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = icon, fontSize = 20.sp)
+                            Icon(
+                                imageVector = choice.icon,
+                                contentDescription = choice.label,
+                                tint = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }
@@ -598,4 +595,3 @@ private val anniversaryPalette = listOf(
     0xFF00838F.toInt(),
 )
 
-private val anniversaryIcons = listOf("🎂", "💍", "🎉", "✈️", "🏠", "📚", "❤️", "⭐")

@@ -24,6 +24,8 @@ data class HomeFilter(
     val minAmount: String = "",
     val maxAmount: String = "",
     val expanded: Boolean = false,
+    /** false：最新/大额在前；true：最早/小额在前 */
+    val sortAscending: Boolean = false,
 ) {
     val hasAmountFilter: Boolean get() = minAmount.isNotBlank() || maxAmount.isNotBlank()
 }
@@ -32,6 +34,8 @@ data class LedgerHomeUiState(
     val month: YearMonth = YearMonth.now(),
     val expenseTotal: Long = 0L,
     val incomeTotal: Long = 0L,
+    /** 上月支出合计，用于摘要卡「较上月」对比；上月无数据时不显示 */
+    val previousExpenseTotal: Long = 0L,
     val groups: List<DayGroup> = emptyList(),
     val drafts: List<TransactionRow> = emptyList(),
     val expenses: List<CategoryEntity> = emptyList(),

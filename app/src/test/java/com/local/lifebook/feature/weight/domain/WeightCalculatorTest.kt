@@ -36,6 +36,18 @@ class WeightCalculatorTest {
     }
 
     @Test
+    fun formatDelta_showsTieInsteadOfNegativeZero() {
+        // 差值为 0 或经四舍五入后为 0.0 时显示「持平」，不出现「-0.0 kg」
+        assertEquals("持平", WeightCalculator.formatDelta(0, WeightUnit.KG))
+        assertEquals("持平", WeightCalculator.formatDelta(-20, WeightUnit.KG))
+        assertEquals("持平", WeightCalculator.formatDelta(40, WeightUnit.KG))
+        assertEquals("持平", WeightCalculator.formatDelta(-10, WeightUnit.JIN))
+        assertEquals("+0.1 kg", WeightCalculator.formatDelta(60, WeightUnit.KG))
+        assertEquals("-0.1 kg", WeightCalculator.formatDelta(-60, WeightUnit.KG))
+        assertEquals("+0.2 斤", WeightCalculator.formatDelta(100, WeightUnit.JIN))
+    }
+
+    @Test
     fun bmi_usesHeightInMetersAndReturnsNullWithoutHeight() {
         // 62.5kg / 1.7m^2 ≈ 21.6
         assertEquals(21.6, WeightCalculator.bmi(62_500, 170)!!, 0.05)

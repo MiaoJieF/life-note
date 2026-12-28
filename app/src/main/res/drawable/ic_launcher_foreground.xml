@@ -1,56 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动图标前景：翻开的书页，蓝白配色 -->
+<!-- 启动图标前景：墨色折角日签 + 古铜折角 + 米白手写线条与铜点 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 书页底部投影 -->
-    <path
-        android:fillColor="#330B1F2E"
-        android:pathData="M23,77a31,3.5 0 1,0 62,0a31,3.5 0 1,0 -62,0Z" />
+    <!-- 柔和投影 -->
+    <group android:translateY="1.6">
+        <path
+            android:fillColor="#1A000000"
+            android:pathData="M39.87,28.48 H60.96 L77.84,45.35 V70.45 a9.70,9.70 0 0 1 -9.70,9.70 H39.87 a9.70,9.70 0 0 1 -9.70,-9.70 V38.18 a9.70,9.70 0 0 1 9.70,-9.70 Z" />
+    </group>
+    <group android:translateY="3.1">
+        <path
+            android:fillColor="#0F000000"
+            android:pathData="M39.87,28.48 H60.96 L77.84,45.35 V70.45 a9.70,9.70 0 0 1 -9.70,9.70 H39.87 a9.70,9.70 0 0 1 -9.70,-9.70 V38.18 a9.70,9.70 0 0 1 9.70,-9.70 Z" />
+    </group>
 
-    <!-- 左页 -->
+    <!-- 墨色日签（右上角预留折角切口） -->
     <path
-        android:fillColor="#FFFCFDFF"
-        android:pathData="M52,36C45,31.5 37,30 26,32L26,71C37,69 45,70.5 52,75Z" />
-    <!-- 右页（略暗，形成翻页层次） -->
-    <path
-        android:fillColor="#FFE6EDF4"
-        android:pathData="M56,36C63,31.5 71,30 82,32L82,71C71,69 63,70.5 56,75Z" />
+        android:fillColor="#FF343A40"
+        android:pathData="M39.87,28.48 H60.96 L77.84,45.35 V70.45 a9.70,9.70 0 0 1 -9.70,9.70 H39.87 a9.70,9.70 0 0 1 -9.70,-9.70 V38.18 a9.70,9.70 0 0 1 9.70,-9.70 Z" />
 
-    <!-- 左页文字线 -->
+    <!-- 古铜折角 -->
     <path
-        android:pathData="M32,40C39,38.8 46,39.8 49,41.4"
-        android:strokeColor="#663A6FA3"
-        android:strokeWidth="2.2"
+        android:fillColor="#FFB08D67"
+        android:pathData="M60.96,28.48 L77.84,45.35 L60.96,45.35 Z" />
+
+    <!-- 手写线条 -->
+    <path
+        android:pathData="M39.55,49.25 H60.86"
+        android:strokeColor="#FFF6F3EC"
+        android:strokeWidth="3.16"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M32,48C39,46.8 46,47.8 49,49.4"
-        android:strokeColor="#4D3A6FA3"
-        android:strokeWidth="2.2"
+        android:pathData="M39.55,57.27 H53.68"
+        android:strokeColor="#FFF6F3EC"
+        android:strokeWidth="3.16"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M32,56C39,54.8 46,55.8 49,57.4"
-        android:strokeColor="#3D3A6FA3"
-        android:strokeWidth="2.2"
+        android:pathData="M39.55,65.29 H58.32"
+        android:strokeColor="#FFF6F3EC"
+        android:strokeWidth="3.16"
         android:strokeLineCap="round" />
 
-    <!-- 右页文字线 -->
+    <!-- 铜色圆点 -->
     <path
-        android:pathData="M75,40C68,38.8 61,39.8 58,41.4"
-        android:strokeColor="#473A6FA3"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M75,48C68,46.8 61,47.8 58,49.4"
-        android:strokeColor="#383A6FA3"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M75,56C68,54.8 61,55.8 58,57.4"
-        android:strokeColor="#2E3A6FA3"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFB08D67"
+        android:pathData="M40.50,71.09 a2.32,2.32 0 1,0 0,4.64 a2.32,2.32 0 1,0 0,-4.64 Z" />
 </vector>

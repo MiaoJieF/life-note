@@ -46,6 +46,10 @@ interface TransactionDao {
     )
     fun observeByCategory(categoryId: Long): Flow<List<TransactionEntity>>
 
+    /** 全量已入账流水，按时间倒序，用于独立搜索页跨月份检索。 */
+    @Query("SELECT * FROM transactions WHERE isDraft = 0 ORDER BY occurredAt DESC, id DESC")
+    fun observeAll(): Flow<List<TransactionEntity>>
+
     @Query(
         "SELECT * FROM transactions WHERE isDraft = 0 " +
             "AND occurredAt >= :from AND occurredAt < :to " +

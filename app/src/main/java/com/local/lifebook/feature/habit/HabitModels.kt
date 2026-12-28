@@ -27,9 +27,30 @@ data class HabitTodayItem(
     val recentDays: List<HabitRecentDay>,
 )
 
+/** 一周节奏点状态 */
+enum class HabitDayState {
+    DONE,
+    PARTIAL,
+    MISSED,
+    TODAY,
+    FUTURE,
+    REST,
+}
+
+data class HabitWeekDay(
+    val date: LocalDate,
+    val state: HabitDayState,
+)
+
 data class HabitUiState(
     val items: List<HabitTodayItem> = emptyList(),
     val archivedHabits: List<HabitEntity> = emptyList(),
     val makeupWindowDays: Int = 7,
     val today: LocalDate = LocalDate.now(),
+    /** 本周（周一起）完成的习惯次数合计 */
+    val weekCheckins: Int = 0,
+    /** 当前最长连续天数（各习惯取最大） */
+    val longestStreak: Int = 0,
+    /** 本周 7 天（周一至周日）的节奏点 */
+    val weekDays: List<HabitWeekDay> = emptyList(),
 )

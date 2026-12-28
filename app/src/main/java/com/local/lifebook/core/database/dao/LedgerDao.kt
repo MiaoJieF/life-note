@@ -66,7 +66,15 @@ interface LedgerDao {
 
     // ---------- 分类 ----------
 
-    @Query("SELECT * FROM category WHERE kind = :kind ORDER BY sortOrder ASC, id ASC")
+    /**
+     * 分类按 sortOrder 排序，但系统兜底分类「其他 / 其他收入」固定排在最后：
+     * 用户自定义分类的 sortOrder 为 999，历史数据中「其他」是 9，单靠 sortOrder 会排在自定义分类之前。
+     */
+    @Query(
+        "SELECT * FROM category WHERE kind = :kind " +
+            "ORDER BY CASE WHEN parentId IS NULL AND name IN ('其他', '其他收入') THEN 1 ELSE 0 END ASC, " +
+            "sortOrder ASC, id ASC",
+    )
     fun observeCategories(kind: TransactionKind): Flow<List<CategoryEntity>>
 
     @Query("SELECT * FROM category ORDER BY kind ASC, sortOrder ASC, id ASC")

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,7 +31,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.lifebook.core.database.entity.BudgetEntity
 import com.local.lifebook.core.database.entity.CategoryEntity
-import com.local.lifebook.core.designsystem.theme.GlassCard
 import com.local.lifebook.core.time.titleText
 import com.local.lifebook.core.util.MoneyFormatter
 import com.local.lifebook.feature.ledger.component.BudgetProgress
@@ -120,9 +120,10 @@ fun LedgerBudgetScreen(
                 if (state.rows.isEmpty()) {
                     EmptyHint("还没有分类预算，点击「添加」为餐饮、交通等分类分别设限额")
                 } else {
-                    state.rows.forEach { row ->
+                    state.rows.forEachIndexed { index, row ->
                         CategoryBudgetItem(
                             row = row,
+                            showDivider = index > 0,
                             onEdit = { openDialog(row.category.id, row.budget.amount) },
                             onDelete = { viewModel.deleteBudget(row.budget) },
                         )
@@ -146,54 +147,60 @@ fun LedgerBudgetScreen(
     }
 }
 
+/** 分类预算行：直接排在「分类预算」卡片内，用细分割线区分，不再套第二层玻璃卡片。 */
 @Composable
 private fun CategoryBudgetItem(
     row: CategoryBudgetRow,
+    showDivider: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    GlassCard(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onEdit),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CategoryAvatar(
-                    name = row.category.name,
-                    color = categoryColorOf(row.category, row.category.id),
-                    size = 32.dp,
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 10.dp),
-                ) {
-                    Text(
-                        text = row.category.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = "预算 ${MoneyFormatter.format(row.budget.amount)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = onDelete) { Text("删除") }
-            }
-            BudgetProgress(
-                label = "已用",
-                spent = row.spent,
-                limit = row.budget.amount,
-                threshold = row.budget.alertThreshold,
-                modifier = Modifier.padding(top = 6.dp),
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(bottom = 10.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
             )
         }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onEdit),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategoryAvatar(
+                name = row.category.name,
+                color = categoryColorOf(row.category, row.category.id),
+                size = 32.dp,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp),
+            ) {
+                Text(
+                    text = row.category.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = "预算 ${MoneyFormatter.format(row.budget.amount)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onDelete) { Text("删除") }
+        }
+        BudgetProgress(
+            label = "已用",
+            spent = row.spent,
+            limit = row.budget.amount,
+            threshold = row.budget.alertThreshold,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
@@ -221,6 +228,7 @@ private fun BudgetEditDialog(
                     options = listOf<Pair<Long?, String>>(null to "总预算") +
                         categories.map { it.id to it.name },
                     onSelect = { categoryId = it },
+                    fillWidth = true,
                 )
                 OutlinedTextField(
                     value = amountText,

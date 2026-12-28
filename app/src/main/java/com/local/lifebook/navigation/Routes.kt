@@ -22,7 +22,11 @@ data object FocusRoute
 @Serializable
 data object ReadingRoute
 
-/** 纪念日列表，从首页功能宫格进入 */
+/** 我的：待办、日程、纪念日、日记、体重、专注与数据入口 */
+@Serializable
+data object MeRoute
+
+/** 纪念日列表，从我的页进入 */
 @Serializable
 data object AnniversaryRoute
 
@@ -46,12 +50,16 @@ data class ReadingBookRoute(val bookId: Long)
 @Serializable
 data class ReadingBookEditRoute(val bookId: Long = 0L)
 
-/** 新建/编辑摘录，excerptId 为 0 表示新建 */
+/** 新建/编辑摘录，excerptId 为 0 表示新建；bookId 为 0 表示稍后在编辑页选择或新建来源 */
 @Serializable
 data class ReadingExcerptEditRoute(
-    val bookId: Long,
+    val bookId: Long = 0L,
     val excerptId: Long = 0L,
 )
+
+/** 来源管理：改名、删除来源（书籍） */
+@Serializable
+data object ReadingSourcesRoute
 
 /** 待办清单列表 */
 @Serializable

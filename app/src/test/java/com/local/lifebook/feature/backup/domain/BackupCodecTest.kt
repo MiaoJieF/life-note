@@ -11,7 +11,9 @@ import com.local.lifebook.core.model.AccountType
 import com.local.lifebook.core.model.TransactionKind
 import com.local.lifebook.core.settings.AppSettings
 import com.local.lifebook.core.settings.DarkModePreference
+import com.local.lifebook.core.settings.LaunchTab
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,6 +103,42 @@ class BackupCodecTest {
                 """{"format":"lifebook-backup","version":99,"exportedAt":1}""",
             )
         }
+    }
+
+    @Test
+    fun oldBackupWithoutLaunchTabDefaultsToToday() {
+        val json = BackupCodec.encode(payload())
+            .replace(Regex(",\\s*\"launchTab\"\\s*:\\s*\"[A-Z_]+\""), "")
+        val decoded = BackupCodec.decode(json)
+        assertEquals(LaunchTab.TODAY, decoded.settings?.launchTab)
+    }
+
+    @Test
+    fun launchTabRoundTrips() {
+        val custom = payload().copy(settings = settings.copy(launchTab = LaunchTab.LEDGER))
+        val decoded = BackupCodec.decode(BackupCodec.encode(custom))
+        assertEquals(LaunchTab.LEDGER, decoded.settings?.launchTab)
+    }
+
+    @Test
+    fun oldBackupWithoutNotificationPromptShownDefaultsToFalse() {
+        val json = BackupCodec.encode(payload())
+            .replace(Regex(",\\s*\"notificationPromptShown\"\\s*:\\s*(true|false)"), "")
+        val decoded = BackupCodec.decode(json)
+        assertFalse(decoded.settings?.notificationPromptShown ?: true)
+    }
+
+    @Test
+    fun notificationPromptShownRoundTrips() {
+        val custom = payload().copy(settings = settings.copy(notificationPromptShown = true))
+        val decoded = BackupCodec.decode(BackupCodec.encode(custom))
+        assertTrue(decoded.settings?.notificationPromptShown == true)
+    }
+
+    @Test
+    fun acceptsOlderBackupVersionsForThemeReset() {
+        val old = BackupCodec.encode(payload()).replace("\"version\": 3", "\"version\": 2")
+        assertEquals(2, BackupCodec.decode(old).version)
     }
 
     @Test

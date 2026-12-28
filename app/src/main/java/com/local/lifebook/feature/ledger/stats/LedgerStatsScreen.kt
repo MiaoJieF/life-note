@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
+import com.local.lifebook.core.designsystem.component.SegmentedTabs
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +41,7 @@ import com.local.lifebook.feature.ledger.component.LedgerColors
 import com.local.lifebook.feature.ledger.component.LedgerScreenHeader
 import com.local.lifebook.feature.ledger.component.MonthSwitcher
 import com.local.lifebook.feature.ledger.component.SectionCard
+import com.local.lifebook.feature.ledger.component.normalizeCategoryColor
 import kotlin.math.abs
 
 /** 统计页：趋势柱状图 + 支出分类环形图 + 账户分布，点击分类可下钻明细。 */
@@ -59,19 +60,15 @@ fun LedgerStatsScreen(
         item { LedgerScreenHeader(title = "统计") }
 
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
-                    selected = state.unit == StatsUnit.MONTH,
-                    onClick = { viewModel.setUnit(StatsUnit.MONTH) },
-                    label = { Text("按月") },
+            SegmentedTabs(
+                    options = listOf("按月", "按年"),
+                    selectedIndex = if (state.unit == StatsUnit.MONTH) 0 else 1,
+                    onSelect = { index ->
+                        viewModel.setUnit(if (index == 0) StatsUnit.MONTH else StatsUnit.YEAR)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    dense = true,
                 )
-                FilterChip(
-                    selected = state.unit == StatsUnit.YEAR,
-                    onClick = { viewModel.setUnit(StatsUnit.YEAR) },
-                    label = { Text("按年") },
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
         }
 
         item {
@@ -299,7 +296,7 @@ private fun DrillRow(row: TransactionRow) {
     ) {
         CategoryAvatar(
             name = row.categoryName,
-            color = if (row.categoryColor != 0) Color(row.categoryColor) else MaterialTheme.colorScheme.primary,
+            color = if (row.categoryColor != 0) Color(normalizeCategoryColor(row.categoryColor)) else MaterialTheme.colorScheme.primary,
             size = 32.dp,
         )
         Column(

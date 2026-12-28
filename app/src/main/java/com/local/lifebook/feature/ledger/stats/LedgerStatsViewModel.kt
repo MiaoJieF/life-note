@@ -11,6 +11,7 @@ import com.local.lifebook.core.time.startMillis
 import com.local.lifebook.core.time.toLocalDate
 import com.local.lifebook.feature.ledger.TransactionRow
 import com.local.lifebook.feature.ledger.component.categoryColorOf
+import com.local.lifebook.feature.ledger.component.normalizeCategoryColor
 import com.local.lifebook.feature.ledger.data.LedgerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
@@ -197,7 +198,7 @@ class LedgerStatsViewModel @Inject constructor(
                     TransactionRow(
                         entity = transaction,
                         categoryName = category?.name ?: "未分类",
-                        categoryColor = category?.color ?: 0,
+                        categoryColor = category?.color?.let(::normalizeCategoryColor) ?: 0,
                         accountName = source.accounts.firstOrNull { it.id == transaction.accountId }?.name
                             ?: "已归档账户",
                     )

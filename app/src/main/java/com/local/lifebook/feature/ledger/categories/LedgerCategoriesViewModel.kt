@@ -34,7 +34,8 @@ class LedgerCategoriesViewModel @Inject constructor(
     private val categories = kind.flatMapLatest { repository.categories(it) }
 
     val uiState: StateFlow<CategoriesUiState> = combine(kind, categories) { currentKind, all ->
-        val parents = all.filter { it.parentId == null }.sortedBy { it.sortOrder }
+        // DAO 已按 sortOrder 排好并把「其他」置于最后，这里不能再按 sortOrder 重排，否则会打乱兜底分类的位置
+        val parents = all.filter { it.parentId == null }
         CategoriesUiState(
             kind = currentKind,
             groups = parents.map { parent ->

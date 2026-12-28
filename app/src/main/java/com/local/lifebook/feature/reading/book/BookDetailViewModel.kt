@@ -90,4 +90,8 @@ class BookDetailViewModel @Inject constructor(
         val current = repository.bookSnapshot(bookId) ?: return null
         return MarkdownExporter.build(current, repository.excerptsForExport(bookId))
     }
+
+    fun deleteExcerpt(excerpt: ExcerptEntity) {
+        viewModelScope.launch { repository.deleteExcerpt(excerpt) }
+    }
 }

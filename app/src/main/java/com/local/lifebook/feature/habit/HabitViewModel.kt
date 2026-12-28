@@ -6,6 +6,7 @@ import com.local.lifebook.core.database.entity.HabitEntity
 import com.local.lifebook.core.database.entity.HabitRecordEntity
 import com.local.lifebook.core.settings.SettingsRepository
 import com.local.lifebook.feature.habit.data.HabitRepository
+import com.local.lifebook.feature.habit.domain.HabitRhythm
 import com.local.lifebook.feature.habit.domain.HabitSchedule
 import com.local.lifebook.feature.habit.domain.HabitStatsCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -158,11 +159,15 @@ class HabitViewModel @Inject constructor(
                 recentDays = recentDays,
             )
         }
+        val rhythm = HabitRhythm.summarize(active, allRecords, today)
         return HabitUiState(
             items = items,
             archivedHabits = all.filter { it.archived },
             makeupWindowDays = makeupWindowDays.coerceIn(1, 31),
             today = today,
+            weekCheckins = rhythm.weekCheckins,
+            longestStreak = items.maxOfOrNull { it.currentStreak } ?: 0,
+            weekDays = rhythm.days,
         )
     }
 }

@@ -45,6 +45,9 @@ fun LedgerBarChart(bars: List<BarPoint>, modifier: Modifier = Modifier) {
         }
     }
     val maxValue = bars.maxOfOrNull { maxOf(it.expense, it.income) }?.coerceAtLeast(1L) ?: 1L
+    // 语义色在组合作用域取一次，Canvas 绘制 lambda 不是 @Composable 上下文
+    val expenseColor = LedgerColors.Expense
+    val incomeColor = LedgerColors.Income
 
     Canvas(
         modifier = modifier
@@ -76,7 +79,7 @@ fun LedgerBarChart(bars: List<BarPoint>, modifier: Modifier = Modifier) {
             val incomeHeight = (bar.income.toFloat() / maxValue) * chartHeight * 0.92f
             if (expenseHeight > 0f) {
                 drawRoundRect(
-                    color = LedgerColors.Expense,
+                    color = expenseColor,
                     topLeft = Offset(centerX - gap / 2f - barWidth, chartHeight - expenseHeight),
                     size = Size(barWidth, expenseHeight),
                     cornerRadius = CornerRadius(2.dp.toPx()),
@@ -84,7 +87,7 @@ fun LedgerBarChart(bars: List<BarPoint>, modifier: Modifier = Modifier) {
             }
             if (incomeHeight > 0f) {
                 drawRoundRect(
-                    color = LedgerColors.Income,
+                    color = incomeColor,
                     topLeft = Offset(centerX + gap / 2f, chartHeight - incomeHeight),
                     size = Size(barWidth, incomeHeight),
                     cornerRadius = CornerRadius(2.dp.toPx()),

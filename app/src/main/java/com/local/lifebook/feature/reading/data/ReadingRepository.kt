@@ -34,12 +34,50 @@ class ReadingRepository @Inject constructor(
 
     suspend fun bookSnapshot(id: Long): BookEntity? = readingDao.getBook(id)
 
+    suspend fun booksSnapshotList(): List<BookEntity> = readingDao.getAllBooks()
+
     suspend fun saveBook(book: BookEntity): Long = readingDao.upsertBook(book)
 
     /** 删除书籍与它的全部摘录，放在同一事务里，避免删一半 */
     suspend fun deleteBookWithExcerpts(book: BookEntity) {
         database.withTransaction {
             readingDao.deleteExcerptsOfBook(book.id)
+            readingDao.deleteBook(book)
+        }
+    }
+
+    /**
+     * 把 [sourceId] 的全部摘录合并到 [targetId]，再删除来源本身。
+     * 摘录移动与来源删除同一事务，避免中间失败丢数据。
+     */
+    suspend fun mergeBookInto(sourceId: Long, targetId: Long) {
+        if (sourceId == targetId) return
+        database.withTransaction {
+            val source = readingDao.getBook(sourceId) ?: return@withTransaction
+            val moved = readingDao.getExcerptsOfBook(sourceId)
+            val now = System.currentTimeMillis()
+            moved.forEach { excerpt ->
+                readingDao.updateExcerpt(excerpt.copy(bookId = targetId, updatedAt = now))
+            }
+            readingDao.deleteBook(source)
+        }
+    }
+
+    /**
+     * 只删除来源，不删摘录：摘录转移到已有「未分类」来源；
+     * 若没有则新建一个「未分类」来源承接。
+     */
+    suspend fun deleteBookKeepingExcerpts(book: BookEntity) {
+        database.withTransaction {
+            val uncategorized = readingDao.getAllBooks()
+                .firstOrNull { it.id != book.id && it.title.trim() == UNCATEGORIZED_TITLE }
+            val targetId = uncategorized?.id
+                ?: readingDao.upsertBook(BookEntity(title = UNCATEGORIZED_TITLE))
+            val moved = readingDao.getExcerptsOfBook(book.id)
+            val now = System.currentTimeMillis()
+            moved.forEach { excerpt ->
+                readingDao.updateExcerpt(excerpt.copy(bookId = targetId, updatedAt = now))
+            }
             readingDao.deleteBook(book)
         }
     }
@@ -88,5 +126,9 @@ class ReadingRepository @Inject constructor(
             if (!ftsResults.isNullOrEmpty()) return ftsResults
         }
         return readingDao.searchExcerptsLike(bookId, ExcerptSearch.likePattern(keyword))
+    }
+
+    private companion object {
+        const val UNCATEGORIZED_TITLE = "未分类"
     }
 }
